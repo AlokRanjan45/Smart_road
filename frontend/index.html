@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RoutePulse | Smart Logistics & Disaster Route Tracker</title>
+  
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  
+  <!-- Font Awesome Icons CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="app-header">
+    <div class="header-brand" id="brandLogo" title="Click to view Telemetry Dashboard">
+      <div class="logo-icon">
+        <i class="fa-solid fa-route"></i>
+      </div>
+      <div class="logo-text">
+        <h1>RoutePulse</h1>
+        <p class="subtitle">Smart Logistics & Disaster Route Tracker</p>
+      </div>
+    </div>
+
+    <div class="header-status">
+      <div class="status-indicator online">
+        <span class="pulse-dot"></span>
+        <span class="status-text">Guwahati – Silchar Corridor Active</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="fullMapToggleBtn" class="btn btn-teal" title="Toggle Full Map View">
+        <i class="fa-solid fa-expand"></i> <span id="fullMapBtnText">Full Map</span>
+      </button>
+      <button id="simToggleBtn" class="btn btn-primary btn-sim">
+        <i class="fa-solid fa-play"></i> <span id="simBtnText">Start Simulation</span>
+      </button>
+      <button id="openReportModalBtn" class="btn btn-danger">
+        <i class="fa-solid fa-triangle-exclamation"></i> <span>Report Hazard</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Unified Layout -->
+  <div id="mainContainer" class="main-container">
+    
+    <!-- LEFT & CENTER UNIFIED TELEMETRY DASHBOARD (~55% width) -->
+    <section id="telemetryContainer" class="telemetry-container">
+      
+      <!-- Top Unified Workspace Navigation Tabs -->
+      <nav class="workspace-tabs">
+        <button class="tab-btn active" data-tab="tab-dispatch">
+          <i class="fa-solid fa-truck-arrow-right"></i> User Dispatch Generator
+        </button>
+        <button class="tab-btn" data-tab="tab-optimizer">
+          <i class="fa-solid fa-sliders"></i> Route Optimizer
+        </button>
+        <button class="tab-btn" data-tab="tab-ml">
+          <i class="fa-solid fa-brain"></i> ML Risk Predictor
+        </button>
+        <button class="tab-btn" data-tab="tab-alerts">
+          <i class="fa-solid fa-bell"></i> Alerts & Incidents
+        </button>
+      </nav>
+
+      <!-- Dynamic Tab Workspace Area -->
+      <div class="workspace-body">
+
+        <!-- ===================================================================
+             TAB 1: User Input Dispatch Generator & Active Fleet
+             =================================================================== -->
+        <section id="tab-dispatch" class="tab-content active">
+          <!-- Key Metrics Row -->
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-icon icon-blue">
+                <i class="fa-solid fa-truck-fast"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Active Dispatch Fleet</span>
+                <span id="metricFleetCount" class="metric-val">3 Trucks</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon icon-green">
+                <i class="fa-solid fa-circle-check"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">On-Time Deliveries</span>
+                <span id="metricOnTimeCount" class="metric-val text-green">1 Truck</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon icon-teal">
+                <i class="fa-solid fa-arrow-turn-down"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Diverted Convoys</span>
+                <span id="metricDivertedCount" class="metric-val text-teal">1 Truck</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon icon-amber">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Delayed Trucks</span>
+                <span id="metricDelayedCount" class="metric-val text-red">1 Truck</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- User Input Generator Card -->
+          <div class="card user-input-card">
+            <div class="card-header">
+              <i class="fa-solid fa-truck-arrow-right text-teal"></i>
+              <div>
+                <h3>Dispatch & Route Request Generator</h3>
+                <p class="card-subtitle">Input vehicle details and cargo requirements to generate dynamic disaster-safe routes.</p>
+              </div>
+            </div>
+
+            <form id="userDispatchForm" class="user-input-form">
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label for="inputSource">Source Location</label>
+                  <select id="inputSource" class="form-control" required>
+                    <option value="Guwahati Logistics Hub" selected>Guwahati Logistics Hub (Depot-01)</option>
+                    <option value="Shillong Station">Shillong Transit Hub</option>
+                    <option value="Nagaon Junction">Nagaon Logistics Depot</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="inputDestination">Destination Location</label>
+                  <select id="inputDestination" class="form-control" required>
+                    <option value="Silchar Cargo Terminal" selected>Silchar Cargo Terminal (Barak Valley)</option>
+                    <option value="Shillong Relief Camp">Shillong Emergency Relief Station</option>
+                    <option value="Haflong Storage Hub">Haflong Emergency Storage</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="inputPreference">Route Optimization Preference</label>
+                  <select id="inputPreference" class="form-control" required>
+                    <option value="Safest" selected>Safest (Bypass Landslide Hazard)</option>
+                    <option value="Fastest">Fastest (Minimum Travel Time)</option>
+                    <option value="Balanced">Balanced (Optimal Speed & Risk)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label for="inputVehicleId">Vehicle Designation ID</label>
+                  <input type="text" id="inputVehicleId" class="form-control" placeholder="e.g. TRK-204" value="TRK-204" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="inputDriverName">Assigned Driver Name</label>
+                  <input type="text" id="inputDriverName" class="form-control" placeholder="e.g. Ramesh Sharma" value="Ramesh Sharma" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="inputCargoType">Cargo Category</label>
+                  <select id="inputCargoType" class="form-control" required>
+                    <option value="Medicine & Vaccine Supplies" selected>Medicine & Vaccine Supplies</option>
+                    <option value="Perishable Relief Food">Perishable Relief Food</option>
+                    <option value="Heavy Construction Equipment">Heavy Construction Equipment</option>
+                    <option value="Other Emergency Consignment">Other Emergency Consignment</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row" style="margin-top: 4px;">
+                <button type="submit" class="btn btn-teal btn-full">
+                  <i class="fa-solid fa-paper-plane"></i> Dispatch Vehicle & Update Route
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Active Fleet List Card -->
+          <div class="card">
+            <div class="card-header">
+              <i class="fa-solid fa-truck-ramp-box text-blue"></i>
+              <h3>Active Logistics Dispatch Fleet</h3>
+            </div>
+            
+            <div id="fleetList" class="fleet-list">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             TAB 2: Route Optimizer & Performance Switcher
+             =================================================================== -->
+        <section id="tab-optimizer" class="tab-content">
+          <!-- Key Metrics Row -->
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-icon icon-teal">
+                <i class="fa-solid fa-route"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Active Corridor Mode</span>
+                <span id="metricActiveRoute" class="metric-val text-teal">NH-27 Alternate Bypass</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon icon-green">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Bypass Time Saved</span>
+                <span class="metric-val text-green">2h 15m</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon icon-blue">
+                <i class="fa-solid fa-ruler"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Distance Difference</span>
+                <span class="metric-val text-blue">+30 km</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon icon-amber">
+                <i class="fa-solid fa-shield"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Bypass Safety Score</span>
+                <span class="metric-val text-green">82% Clear</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comparison Cards Grid -->
+          <div class="content-grid-2">
+            <!-- Primary Route Card -->
+            <div id="primaryRouteCard" class="card route-stat-card">
+              <div class="card-header">
+                <i class="fa-solid fa-circle-exclamation text-red"></i>
+                <h3>Primary Route (NH-6)</h3>
+                <span class="badge badge-red ml-auto">BLOCKED ZONE</span>
+              </div>
+              <p class="card-desc">Guwahati → Shillong → Jowai → Sonapur Tunnel → Silchar</p>
+
+              <div class="stat-rows-container">
+                <div class="stat-row">
+                  <span class="label">Total Corridor Distance:</span>
+                  <span class="value">315 km</span>
+                </div>
+                <div class="stat-row">
+                  <span class="label">Est. Travel Time:</span>
+                  <span class="value text-red">9h 30m (Halted)</span>
+                </div>
+                <div class="stat-row">
+                  <span class="label">Disruption Hazard Score:</span>
+                  <span class="badge badge-red">86% Landslide</span>
+                </div>
+                <div class="stat-row">
+                  <span class="label">Road Terrain Type:</span>
+                  <span class="value">Hilly Ghat Pass</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Alternate Route Card -->
+            <div id="altRouteCard" class="card route-stat-card">
+              <div class="card-header">
+                <i class="fa-solid fa-circle-check text-green"></i>
+                <h3>Alternate Route (NH-27)</h3>
+                <span class="badge badge-green ml-auto">BYPASS</span>
+              </div>
+              <p class="card-desc">Guwahati → Nagaon → Dabaka → Haflong Bypass → Silchar</p>
+
+              <div class="stat-rows-container">
+                <div class="stat-row">
+                  <span class="label">Total Corridor Distance:</span>
+                  <span class="value">345 km (+30 km)</span>
+                </div>
+                <div class="stat-row">
+                  <span class="label">Est. Travel Time:</span>
+                  <span class="value text-green">7h 15m (-2h 15m)</span>
+                </div>
+                <div class="stat-row">
+                  <span class="label">Disruption Hazard Score:</span>
+                  <span class="badge badge-green">18% Clear</span>
+                </div>
+                <div class="stat-row">
+                  <span class="label">Road Terrain Type:</span>
+                  <span class="value">East-West Highway</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Switcher Card -->
+          <div class="card">
+            <div class="card-header">
+              <i class="fa-solid fa-sliders text-teal"></i>
+              <h3>Active Corridor Fleet & Cargo Route Control</h3>
+            </div>
+
+            <!-- Individual Cargo / Vehicle Route Selector -->
+            <div class="cargo-route-box">
+              <div class="form-group mb-3">
+                <label for="cargoRouteSelect" class="form-label font-medium mb-2" style="display: block; font-size: 0.85rem; color: var(--text-main);">
+                  <i class="fa-solid fa-boxes-stacked text-teal"></i> Select Particular Cargo / Fleet Payload to Reroute:
+                </label>
+                <select id="cargoRouteSelect" class="form-control" style="width: 100%;">
+                  <!-- Populated dynamically via JS -->
+                </select>
+              </div>
+
+              <div class="button-row">
+                <button id="assignCargoAltBtn" class="btn btn-teal flex-1" title="Assign selected cargo to NH-27 Bypass">
+                  <i class="fa-solid fa-route"></i> Assign to NH-27 Bypass
+                </button>
+                <button id="assignCargoPrimaryBtn" class="btn btn-outline flex-1" title="Assign selected cargo to NH-6 Primary">
+                  <i class="fa-solid fa-circle-right"></i> Assign to NH-6 Primary
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             TAB 3: ML Disruption Risk Predictor & Geological Insights
+             =================================================================== -->
+        <section id="tab-ml" class="tab-content">
+          <!-- Key Metrics Row -->
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-icon icon-amber">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Sonapur Pass Risk</span>
+                <span id="metricRiskScore" class="metric-val text-red">86% Critical</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon icon-teal">
+                <i class="fa-solid fa-cloud-showers-heavy"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Simulated Rainfall</span>
+                <span id="metricRainfallVal" class="metric-val text-teal">160 mm</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon icon-blue">
+                <i class="fa-solid fa-mountain"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Terrain Geology</span>
+                <span class="metric-val text-blue">Steep Ghat</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon icon-green">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Safe Corridor</span>
+                <span class="metric-val text-green">NH-27 Bypass</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ML Prediction Grid -->
+          <div class="content-grid-2">
+            <!-- Left Form Card -->
+            <div class="card">
+              <div class="card-header">
+                <i class="fa-solid fa-cloud-showers-heavy text-amber"></i>
+                <h3>ML Disruption Parameters</h3>
+              </div>
+              <p class="card-desc">Simulate monsoon rainfall and geological terrain impact on highway corridors.</p>
+              
+              <div class="form-group">
+                <label for="mlRouteSelect">Logistics Route Corridor</label>
+                <select id="mlRouteSelect" class="form-control">
+                  <option value="primary" selected>NH-6 Hilly Corridor (Guwahati - Shillong - Silchar)</option>
+                  <option value="alternate">NH-27 East-West Bypass (Nagaon - Haflong)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <div class="label-row">
+                  <label for="mlRainfall">Simulated 24h Rainfall</label>
+                  <span id="mlRainfallVal" class="val-badge">160 mm</span>
+                </div>
+                <input type="range" id="mlRainfall" min="0" max="300" value="160" class="slider">
+                <div class="slider-marks">
+                  <span>0mm (Dry)</span>
+                  <span>150mm</span>
+                  <span>300mm (Extreme)</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="mlTerrain">Terrain & Geology Type</label>
+                <select id="mlTerrain" class="form-control">
+                  <option value="ghat" selected>Steep Hilly Ghat (High Landslide Risk)</option>
+                  <option value="valley">Riverine Flood Basin (Flash Flood Zone)</option>
+                  <option value="plain">Monsoon Highway Plain (Moderate Delay)</option>
+                </select>
+              </div>
+
+              <button id="calcRiskBtn" class="btn btn-teal btn-full mt-2">
+                <i class="fa-solid fa-microchip"></i> Recalculate Disruption Risk
+              </button>
+            </div>
+
+            <!-- Right Output Card -->
+            <div id="mlResultCard" class="card result-card risk-high">
+              <div class="result-header">
+                <span class="result-title">Predicted Corridor Status</span>
+                <span id="mlRiskBadge" class="badge badge-red">CRITICAL LANDSLIDE RISK</span>
+              </div>
+
+              <div class="gauge-container">
+                <div class="gauge-bar">
+                  <div id="mlGaugeFill" class="gauge-fill" style="width: 86%;"></div>
+                </div>
+                <div class="gauge-value">
+                  <span id="mlScoreVal">86%</span>
+                  <span class="gauge-label">Disruption Probability</span>
+                </div>
+              </div>
+
+              <!-- Risk Explanation Box -->
+              <div class="risk-explanation-box">
+                <div class="explanation-title">
+                  <i class="fa-solid fa-circle-info text-teal"></i>
+                  <strong>Why this risk occurred:</strong>
+                </div>
+                <p id="mlExplanationText" class="explanation-body">
+                  Torrential monsoon rainfall exceeding saturation thresholds on steep 45° shale soil slopes triggers severe mudslides along Sonapur Tunnel on NH-6.
+                </p>
+              </div>
+
+              <div class="result-detail">
+                <div class="detail-item">
+                  <i class="fa-solid fa-triangle-exclamation text-red"></i>
+                  <div>
+                    <strong>Primary Threat:</strong>
+                    <span id="mlThreatText">Sonapur Tunnel Blockage (NH-6 Km 142)</span>
+                  </div>
+                </div>
+                <div class="detail-item">
+                  <i class="fa-solid fa-compass text-green"></i>
+                  <div>
+                    <strong>Recommended Action:</strong>
+                    <span id="mlRecText">Divert active fleet via NH-27 Nagaon-Haflong Bypass</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             TAB 4: Disaster Alerts Feed & Incident Reporter
+             =================================================================== -->
+        <section id="tab-alerts" class="tab-content">
+          <!-- Key Metrics Row -->
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-icon icon-amber">
+                <i class="fa-solid fa-bell"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Active Disaster Alerts</span>
+                <span id="metricAlertCount" class="metric-val text-amber">3 Alerts</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon icon-red">
+                <i class="fa-solid fa-road-barrier"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Blocked Highways</span>
+                <span id="metricBlockedHighways" class="metric-val text-red">NH-6 Km 142</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon icon-amber">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Heavy Delay Zones</span>
+                <span id="metricHeavyDelay" class="metric-val text-amber">Jaintia Hills</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon icon-green">
+                <i class="fa-solid fa-check"></i>
+              </div>
+              <div class="metric-info">
+                <span class="metric-label">Open Corridors</span>
+                <span class="metric-val text-green">NH-27 Clear</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <i class="fa-solid fa-triangle-exclamation text-amber"></i>
+              <h3>Disaster & Corridor Alerts Feed</h3>
+              <button id="openReportModalBtn2" class="btn btn-danger btn-sm ml-auto">
+                <i class="fa-solid fa-plus"></i> Report Field Hazard
+              </button>
+            </div>
+
+            <div id="alertsFeed" class="alerts-feed">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Leaflet Interactive Map (~45% screen width) -->
+    <main id="mapWrapper" class="map-wrapper">
+      <div id="map" class="map-container"></div>
+
+      <!-- Map Floating Overlay Legend -->
+      <div class="map-legend">
+        <div class="legend-title">Corridor Status Legend</div>
+        <div class="legend-item">
+          <span class="legend-line line-primary-blocked"></span>
+          <span>NH-6 Primary (Disrupted Zone)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-line line-alt-clear"></span>
+          <span>NH-27 Alternate Bypass</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-icon marker-hub"><i class="fa-solid fa-warehouse"></i></span>
+          <span>Guwahati Hub (Origin)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-icon marker-dest"><i class="fa-solid fa-truck-loading"></i></span>
+          <span>Silchar Depot (Destination)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-icon marker-hazard"><i class="fa-solid fa-triangle-exclamation"></i></span>
+          <span>Completely Blocked</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-icon marker-amber"><i class="fa-solid fa-cloud-showers-water"></i></span>
+          <span>Heavy Delay</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-icon marker-green"><i class="fa-solid fa-circle-exclamation"></i></span>
+          <span>Slowdown</span>
+        </div>
+      </div>
+
+      <!-- Map Control Quick Overlay -->
+      <div class="map-quick-tools">
+        <button id="recenterMapBtn" class="tool-btn" title="Recenter Corridor Map">
+          <i class="fa-solid fa-crosshairs"></i>
+        </button>
+        <button id="mapFullToggleQuickBtn" class="tool-btn" title="Toggle Fullscreen Map">
+          <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+        </button>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Field Incident Reporter Modal -->
+  <div id="reportModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="fa-solid fa-triangle-exclamation text-red"></i>
+          <h3>Field Incident & Hazard Reporter</h3>
+        </div>
+        <button id="closeReportModalBtn" class="btn-icon">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="incidentForm" class="modal-body">
+        <div class="form-group">
+          <label for="incType">Disruption Hazard Type *</label>
+          <select id="incType" class="form-control" required>
+            <option value="Landslide">Landslide / Rockfall</option>
+            <option value="Flash Flood">Flash Flood / Road Submerged</option>
+            <option value="Fallen Debris">Fallen Trees / Debris</option>
+            <option value="Road Fracture">Road Fracture / Sinkhole</option>
+            <option value="Bridge Damage">Bridge Damage / Submerged Crossing</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="incSeverity">Severity Indicator Tag *</label>
+          <select id="incSeverity" class="form-control" required>
+            <option value="Blocked">🔴 Red - Road Completely Blocked</option>
+            <option value="High Delay">🟠 Amber - High Risk / Heavy Delay</option>
+            <option value="Minor Risk">🟢 Green - Minor Risk / Slowdown</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="incLandmark">Landmark / Route Section *</label>
+          <input type="text" id="incLandmark" class="form-control" placeholder="e.g. NH-6 near Sonapur Tunnel Entrance" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col">
+            <label for="incLat">Latitude</label>
+            <input type="number" step="any" id="incLat" class="form-control" placeholder="25.1800" required>
+          </div>
+          <div class="form-group col">
+            <label for="incLng">Longitude</label>
+            <input type="number" step="any" id="incLng" class="form-control" placeholder="92.3600" required>
+          </div>
+        </div>
+
+        <button type="button" id="pickLocationBtn" class="btn btn-outline btn-full btn-sm mb-3">
+          <i class="fa-solid fa-map-pin"></i> Click Map to Pick Coordinates
+        </button>
+
+        <div class="form-group">
+          <label for="incDescription">Field Dispatch Notes</label>
+          <textarea id="incDescription" class="form-control" rows="2" placeholder="Provide details regarding hazard size, estimated clearance time, or emergency response contacts..."></textarea>
+        </div>
+
+        <!-- File Upload Input with Preview -->
+        <div class="form-group">
+          <label>Attach On-Site Photo / Proof</label>
+          <div class="file-upload-box" id="fileUploadContainer">
+            <input type="file" id="incImage" accept="image/*" class="file-input">
+            <div class="upload-placeholder" id="uploadPlaceholder">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <span>Click or Drag & Drop photo here</span>
+            </div>
+            <div class="upload-preview hidden" id="uploadPreview">
+              <img id="previewImg" src="" alt="Incident Preview">
+              <button type="button" id="removeImgBtn" class="btn-icon btn-sm"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelReportBtn" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-danger">
+            <i class="fa-solid fa-paper-plane"></i> Broadcast Incident Alert
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  
+  <!-- Real Road Geometry Data -->
+  <script src="routes_data.js"></script>
+
+  <!-- Custom JS Engine -->
+  <script src="app.js"></script>
+</body>
+</html>
+
