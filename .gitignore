@@ -5,3 +5,4 @@ __pycache__/
 venv/
 app/data/local_db.json
 .DS_Store
+app/ml/model.pkl
