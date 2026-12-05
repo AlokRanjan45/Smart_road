@@ -5,7 +5,10 @@ router = APIRouter()
 
 
 @router.get("/")
-def weather(latitude: float, longitude: float):
+def weather(
+    latitude: float,
+    longitude: float
+):
 
     weather_data = get_weather(
         latitude,

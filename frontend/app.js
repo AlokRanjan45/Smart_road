@@ -1,13 +1,66 @@
 /**
- * RoutePulse | Smart Logistics & Disaster Route Tracker
- * --------------------------------------------------
- * Northeast India Corridor MVP (Guwahati - Shillong - Silchar)
- * Decoupled JavaScript Architecture ready for REST API / Flask Backend integration.
+ * RoutePulse | Smart Logistics, NH Route Predictor & 6-Factor ML Risk Engine
  */
 
-// ==========================================================================
-// 1. Decoupled Mock Dataset (REST API Ready)
-// ==========================================================================
+const DEV_STATIC_PORTS = new Set(["5500", "5501", "3000", "5173", "8080"]);
+const API_BASE_URL =
+  window.location.protocol === "file:" || DEV_STATIC_PORTS.has(window.location.port)
+    ? "http://127.0.0.1:8000"
+    : window.location.origin;
+
+const ML_PRESETS = {
+  nh6: {
+    name: "NH-6 Sonapur Pass",
+    rainfall: 165,
+    temperature: 19,
+    elevation: 1320,
+    slope: 34,
+    traffic: "HIGH",
+    condition: "LANDSLIDE",
+    landslide_prob: 88,
+  },
+  nh27: {
+    name: "NH-27 Haflong Bypass",
+    rainfall: 35,
+    temperature: 27,
+    elevation: 480,
+    slope: 9,
+    traffic: "LOW",
+    condition: "NORMAL",
+    landslide_prob: 12,
+  },
+  nh10: {
+    name: "NH-10 Teesta Gorge",
+    rainfall: 145,
+    temperature: 17,
+    elevation: 1150,
+    slope: 32,
+    traffic: "HIGH",
+    condition: "WATERLOGGED",
+    landslide_prob: 72,
+  },
+  nh44k: {
+    name: "NH-44 Banihal Alpine Pass",
+    rainfall: 95,
+    temperature: 1,
+    elevation: 2150,
+    slope: 37,
+    traffic: "HIGH",
+    condition: "LANDSLIDE",
+    landslide_prob: 82,
+  },
+  nh48: {
+    name: "NH-48 Golden Quadrilateral",
+    rainfall: 20,
+    temperature: 36,
+    elevation: 180,
+    slope: 3,
+    traffic: "MEDIUM",
+    condition: "NORMAL",
+    landslide_prob: 5,
+  },
+};
+
 const MOCK_DATA = {
   hubs: {
     origin: {
@@ -15,135 +68,145 @@ const MOCK_DATA = {
       lng: 91.7362,
       name: "Guwahati Logistics Hub (Depot-01)",
       city: "Guwahati",
-      type: "Origin Hub"
+      type: "Origin Hub",
     },
     destination: {
       lat: 24.8333,
       lng: 92.7789,
       name: "Silchar Cargo Terminal (Barak Valley)",
       city: "Silchar",
-      type: "Destination Hub"
+      type: "Destination Hub",
     },
-    waypoint: {
-      lat: 25.5788,
-      lng: 91.8933,
-      name: "Shillong Transit Station",
-      city: "Shillong",
-      type: "Waypoint Hub"
-    }
   },
-
-  // Real Road Geometries (NH-6 & NH-27) Snapped 100% to OpenStreetMap Road Network
-  primaryRoute: typeof REAL_ROUTE_GEOMETRY !== 'undefined' ? REAL_ROUTE_GEOMETRY.primary : [
-    [26.1445, 91.7362], [25.5788, 91.8933], [25.4500, 92.2000], [25.1800, 92.3600], [24.8333, 92.7789]
-  ],
-
-  alternateRoute: typeof REAL_ROUTE_GEOMETRY !== 'undefined' ? REAL_ROUTE_GEOMETRY.alternate : [
-    [26.1445, 91.7362], [26.3400, 92.6800], [25.8800, 92.9800], [25.1700, 93.0200], [24.8333, 92.7789]
-  ],
-
-  // Sonapur Tunnel Disruption Hazard Zone on NH-6
+  primaryRoute:
+    typeof REAL_ROUTE_GEOMETRY !== "undefined"
+      ? REAL_ROUTE_GEOMETRY.primary
+      : [
+          [26.1445, 91.7362],
+          [25.5788, 91.8933],
+          [25.45, 92.2],
+          [25.18, 92.36],
+          [24.8333, 92.7789],
+        ],
+  alternateRoute:
+    typeof REAL_ROUTE_GEOMETRY !== "undefined"
+      ? REAL_ROUTE_GEOMETRY.alternate
+      : [
+          [26.1445, 91.7362],
+          [26.34, 92.68],
+          [25.88, 92.98],
+          [25.17, 93.02],
+          [24.8333, 92.7789],
+        ],
   blockageZone: {
     id: "ALT-01",
-    lat: 25.1800,
-    lng: 92.3600,
+    lat: 25.18,
+    lng: 92.36,
     title: "Sonapur Tunnel Landslide (NH-6 Km 142)",
     severity: "Blocked",
-    riskScore: 86,
-    cause: "Torrential 160mm monsoon rain on steep 45° shale soil slopes",
-    statusText: "NH-6 Impassable - Both Lanes Blocked"
+    riskScore: 88,
+    cause: "Torrential monsoon rain on steep 34° shale soil slopes",
+    statusText: "NH-6 Impassable - Both Lanes Blocked",
   },
-
-  // Active Dispatch Delivery Vehicles
   vehicles: [
     {
       id: "TRK-201",
       driver: "Ramesh Sharma",
+      age: 34,
+      licensePlate: "AS-01-GC-4920",
+      phone: "+91 98765 43210",
       cargo: "Medicine & Vaccine Supplies",
       speed: "38 km/h",
       routeType: "primary",
-      currentStep: 600,
+      currentStep: 250,
       status: "Delayed",
-      lat: 25.4500,
-      lng: 92.2000
+      lat: 25.45,
+      lng: 92.2,
     },
     {
       id: "TRK-202",
       driver: "Biren Gogoi",
+      age: 41,
+      licensePlate: "AS-01-MK-8812",
+      phone: "+91 98765 43211",
       cargo: "Perishable Relief Food",
       speed: "54 km/h",
       routeType: "primary",
-      currentStep: 250,
+      currentStep: 120,
       status: "On Time",
-      lat: 25.9000,
-      lng: 91.8800
+      lat: 25.9,
+      lng: 91.88,
     },
     {
       id: "TRK-203",
       driver: "Subhash Roy",
+      age: 38,
+      licensePlate: "AS-01-TR-9004",
+      phone: "+91 98765 43212",
       cargo: "Heavy Relief Machinery",
       speed: "46 km/h",
       routeType: "alternate",
-      currentStep: 450,
+      currentStep: 180,
       status: "Diverted",
-      lat: 25.8800,
-      lng: 92.9800
-    }
+      lat: 25.88,
+      lng: 92.98,
+    },
   ],
-
-  // Real-time Alerts Feed
   alerts: [
     {
       id: "ALT-01",
       timestamp: "03:45 AM",
       road: "Sonapur Tunnel (NH-6 Km 142)",
       severity: "Blocked",
-      desc: "Severe landslide & mudslide debris across 60m highway stretch. Complete road blockage."
+      desc: "Severe landslide & mudslide debris across 60m highway stretch. Complete road blockage.",
     },
     {
       id: "ALT-02",
       timestamp: "02:15 AM",
       road: "Jaintia Hills Sector (NH-6)",
       severity: "High Delay",
-      desc: "Flash flood waterlogging near Jowai crossing. Single-lane emergency traffic only."
-    }
+      desc: "Flash flood waterlogging near Jowai crossing. Single-lane emergency traffic only.",
+    },
   ],
-
-  // ML Terrain Weights
-  terrainWeights: {
-    ghat: 0.38,
-    valley: 0.28,
-    plain: 0.14
-  }
 };
 
-// ==========================================================================
-// 2. Application Global State
-// ==========================================================================
 const state = {
   isInitialized: false,
+  auth: {
+    token: localStorage.getItem("routepulse_token") || null,
+    user: null,
+  },
+  currentUser: {
+    role: "company",
+    driverId: null,
+  },
+  locations: [],
+  currentRecommendedCoords: null,
+  currentAlternateCoords: null,
+  lastRouteResult: null,
   map: null,
   layers: {
     primaryPolyline: null,
     alternatePolyline: null,
     vehicleMarkers: {},
+    roadMarkers: [],
     hazardMarkers: [],
-    hubMarkers: []
+    hubMarkers: [],
   },
   simulation: {
     isRunning: false,
     intervalId: null,
-    speedMs: 1500
+    speedMs: 1500,
   },
-  activeRouteMode: "alternate", // "primary" or "alternate"
+  activeRouteMode: "alternate",
   pickLocationMode: false,
-  isFullMap: false
+  isFullMap: false,
 };
 
 // ==========================================================================
-// 3. Initialization & Setup
+// 1. Initialization
 // ==========================================================================
-function initApp() {
+async function initApp() {
   if (state.isInitialized) {
     if (state.map) setTimeout(() => state.map.invalidateSize(), 100);
     return;
@@ -151,8 +214,10 @@ function initApp() {
   state.isInitialized = true;
 
   initUIEventListeners();
+  populateLoginDriverSelect();
   renderFleetList();
   renderCargoSelectOptions();
+  populateDispatchDriverSelect();
   renderAlertsFeed();
   updateDashboardMetrics();
 
@@ -160,10 +225,22 @@ function initApp() {
     initMap();
     initMapLayers();
   } catch (err) {
-    console.error("Map layer setup warning:", err);
+    console.warn("Map initialization warning:", err);
   }
 
-  runMLPrediction(); // Initial prediction run
+  // Load backend data concurrently
+  await Promise.allSettled([
+    restoreAuthSession(),
+    loadLocations(),
+    loadRealVehicles(),
+    loadRealRoads(),
+    loadRealAlerts(),
+    loadRealDashboard(),
+  ]);
+
+  // Initial route prediction & 6-factor ML prediction
+  await predictAndRenderRoute("Guwahati", "Silchar", "Safest", true);
+  await runMLPrediction();
 
   setTimeout(() => {
     if (state.map) state.map.invalidateSize();
@@ -171,15 +248,897 @@ function initApp() {
 }
 
 document.addEventListener("DOMContentLoaded", initApp);
-window.addEventListener("load", () => {
-  initApp();
-  setTimeout(() => {
-    if (state.map) state.map.invalidateSize();
-  }, 400);
-});
 
 // ==========================================================================
-// 4. Leaflet Map Engine Setup (Northeast Region)
+// 2. Authentication System (Sign In / Sign Up / Session / Logout)
+// ==========================================================================
+function showAuthMessage(text, isError = true) {
+  const box = document.getElementById("authMessageBox");
+  if (!box) return;
+  box.className = `auth-message ${isError ? "error" : "success"}`;
+  box.innerHTML = `<i class="fa-solid ${isError ? "fa-circle-exclamation" : "fa-circle-check"}"></i> <span>${text}</span>`;
+  box.classList.remove("hidden");
+}
+
+function clearAuthMessage() {
+  const box = document.getElementById("authMessageBox");
+  if (box) box.classList.add("hidden");
+}
+
+function switchAuthTab(mode) {
+  clearAuthMessage();
+  const tabSignin = document.getElementById("authTabSignin");
+  const tabSignup = document.getElementById("authTabSignup");
+  const formSignin = document.getElementById("authSigninForm");
+  const formSignup = document.getElementById("authSignupForm");
+
+  if (mode === "signup") {
+    tabSignin?.classList.remove("active");
+    tabSignup?.classList.add("active");
+    formSignin?.classList.add("hidden");
+    formSignup?.classList.remove("hidden");
+  } else {
+    tabSignup?.classList.remove("active");
+    tabSignin?.classList.add("active");
+    formSignup?.classList.add("hidden");
+    formSignin?.classList.remove("hidden");
+  }
+}
+
+function applyAuthenticatedSession(token, user, selectedDriverId = null) {
+  state.auth.token = token;
+  state.auth.user = user;
+  localStorage.setItem("routepulse_token", token);
+  localStorage.setItem("routepulse_user", JSON.stringify(user));
+
+  const role = (user.role || "dispatcher").toLowerCase();
+  if (role === "driver") {
+    const vehicleId = selectedDriverId || user.vehicle_id || MOCK_DATA.vehicles[0]?.id || "TRK-201";
+    enterDriverPortal(vehicleId, user.full_name);
+  } else {
+    enterCompanyPortal(user.full_name);
+  }
+}
+
+async function restoreAuthSession() {
+  const token = localStorage.getItem("routepulse_token");
+  if (!token) return;
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      localStorage.removeItem("routepulse_token");
+      localStorage.removeItem("routepulse_user");
+      return;
+    }
+    const data = await res.json();
+    if (data.user) {
+      applyAuthenticatedSession(token, data.user);
+    }
+  } catch (err) {
+    console.warn("Session restore skipped:", err);
+  }
+}
+
+async function handleSignInSubmit(e) {
+  e.preventDefault();
+  clearAuthMessage();
+  const identifier = document.getElementById("authSigninIdentifier")?.value.trim();
+  const password = document.getElementById("authSigninPassword")?.value;
+  if (!identifier || !password) {
+    showAuthMessage("Please enter your email/username and password.");
+    return;
+  }
+
+  const btn = document.getElementById("authSigninSubmitBtn");
+  if (btn) btn.disabled = true;
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/signin`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email_or_username: identifier, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showAuthMessage(data.detail || "Sign-in failed. Check your credentials.");
+      return;
+    }
+    showAuthMessage("Sign-in successful! Launching portal...", false);
+    applyAuthenticatedSession(data.token, data.user);
+    showToast(`Welcome back, ${data.user.full_name}!`, "success");
+  } catch (err) {
+    showAuthMessage("Unable to connect to authentication server. Ensure backend is running on port 8000.");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function handleSignUpSubmit(e) {
+  e.preventDefault();
+  clearAuthMessage();
+
+  const fullName = document.getElementById("authSignupName")?.value.trim();
+  const username = document.getElementById("authSignupUsername")?.value.trim();
+  const email = document.getElementById("authSignupEmail")?.value.trim();
+  const password = document.getElementById("authSignupPassword")?.value;
+  const role = document.getElementById("authSignupRole")?.value || "dispatcher";
+  const vehicleId = role === "driver" ? document.getElementById("authSignupVehicleId")?.value : null;
+
+  const btn = document.getElementById("authSignupSubmitBtn");
+  if (btn) btn.disabled = true;
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/signup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        full_name: fullName,
+        username,
+        email,
+        password,
+        role,
+        vehicle_id: vehicleId,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showAuthMessage(data.detail || "Account creation failed.");
+      return;
+    }
+    showAuthMessage("Account created! Entering portal...", false);
+    applyAuthenticatedSession(data.token, data.user, vehicleId);
+    showToast(`Account created for ${data.user.full_name}!`, "success");
+  } catch (err) {
+    showAuthMessage("Unable to reach authentication server. Ensure FastAPI is running on port 8000.");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function quickDemoSignIn(role) {
+  clearAuthMessage();
+  const creds =
+    role === "driver"
+      ? { email_or_username: "driver@routepulse.com", password: "driver123" }
+      : { email_or_username: "dispatcher@routepulse.com", password: "admin123" };
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/signin`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(creds),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showAuthMessage(data.detail || "Demo sign-in failed.");
+      return;
+    }
+    const selectedDriver =
+      role === "driver" ? document.getElementById("landingDriverSelect")?.value : null;
+    applyAuthenticatedSession(data.token, data.user, selectedDriver);
+    showToast(`Signed in as ${data.user.full_name} (${data.user.role})`, "success");
+  } catch (err) {
+    showAuthMessage("Backend server not reachable at " + API_BASE_URL);
+  }
+}
+
+async function logoutUser() {
+  const token = state.auth.token;
+  if (token) {
+    try {
+      await fetch(`${API_BASE_URL}/api/auth/signout`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch (_) {}
+  }
+  state.auth.token = null;
+  state.auth.user = null;
+  localStorage.removeItem("routepulse_token");
+  localStorage.removeItem("routepulse_user");
+  openLoginLandingPage();
+  showToast("Signed out of RoutePulse", "info");
+}
+
+function enterCompanyPortal(displayName = "Logistics Company") {
+  state.currentUser = { role: "company", driverId: null };
+  document.getElementById("telemetryContainer")?.classList.remove("hidden");
+  document.getElementById("driverViewContainer")?.classList.add("hidden");
+
+  const badge = document.getElementById("userProfileBadge");
+  if (badge) {
+    badge.innerHTML = `<i class="fa-solid fa-building-user text-teal"></i> <span>${displayName} (Dispatcher)</span>`;
+  }
+  closeLoginModal();
+  closeLoginLandingPage();
+  setTimeout(() => state.map?.invalidateSize(), 200);
+}
+
+function enterDriverPortal(driverId, displayName = null) {
+  const v = MOCK_DATA.vehicles.find((item) => item.id === driverId) || MOCK_DATA.vehicles[0];
+  if (!v) return;
+  state.currentUser = { role: "driver", driverId: v.id };
+
+  document.getElementById("telemetryContainer")?.classList.add("hidden");
+  document.getElementById("driverViewContainer")?.classList.remove("hidden");
+
+  const badge = document.getElementById("userProfileBadge");
+  if (badge) {
+    badge.innerHTML = `<i class="fa-solid fa-id-card text-amber"></i> <span>${displayName || v.driver} (${v.id})</span>`;
+  }
+
+  closeLoginModal();
+  closeLoginLandingPage();
+  renderDriverPortal(v.id);
+
+  setTimeout(() => {
+    if (state.map) {
+      state.map.invalidateSize();
+      state.map.flyTo([v.lat, v.lng], 11, { duration: 1.0 });
+      state.layers.vehicleMarkers[v.id]?.openPopup();
+    }
+  }, 300);
+}
+
+function openLoginLandingPage() {
+  populateLoginDriverSelect();
+  clearAuthMessage();
+  document.getElementById("portalLoginLandingPage")?.classList.remove("hidden");
+}
+
+function closeLoginLandingPage() {
+  document.getElementById("portalLoginLandingPage")?.classList.add("hidden");
+}
+
+function openLoginModal() {
+  populateLoginDriverSelect();
+  document.getElementById("loginModal")?.classList.add("active");
+}
+
+function closeLoginModal() {
+  document.getElementById("loginModal")?.classList.remove("active");
+}
+
+// ==========================================================================
+// 3. Location Catalog & Source/Destination NH Route Prediction
+// ==========================================================================
+async function loadLocations() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/routes/locations`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!Array.isArray(data.locations) || data.locations.length === 0) return;
+
+    state.locations = data.locations;
+    populateLocationDropdown("inputSource", "Guwahati");
+    populateLocationDropdown("inputDestination", "Silchar");
+    populateLocationDropdown("optSource", "Guwahati");
+    populateLocationDropdown("optDestination", "Silchar");
+  } catch (err) {
+    console.warn("Could not load locations catalog:", err);
+  }
+}
+
+function populateLocationDropdown(selectId, defaultCity) {
+  const selectEl = document.getElementById(selectId);
+  if (!selectEl || state.locations.length === 0) return;
+
+  selectEl.innerHTML = "";
+  const groups = {};
+  state.locations.forEach((loc) => {
+    const grp = loc.region && loc.region.includes("Northeast") ? "Northeast India Hubs & Cities" : "Pan-India Major Hubs & Passes";
+    if (!groups[grp]) groups[grp] = [];
+    groups[grp].push(loc);
+  });
+
+  Object.entries(groups).forEach(([groupLabel, locs]) => {
+    const optgroup = document.createElement("optgroup");
+    optgroup.label = groupLabel;
+    locs.forEach((loc) => {
+      const opt = document.createElement("option");
+      opt.value = loc.city;
+      opt.textContent = `${loc.city} (${loc.state})`;
+      if (loc.city.toLowerCase() === defaultCity.toLowerCase()) opt.selected = true;
+      optgroup.appendChild(opt);
+    });
+    selectEl.appendChild(optgroup);
+  });
+
+  const customOpt = document.createElement("option");
+  customOpt.value = "__CUSTOM__";
+  customOpt.textContent = "Other (Type Custom Indian City)...";
+  selectEl.appendChild(customOpt);
+}
+
+function readLocationValue(selectId, customInputId) {
+  const sel = document.getElementById(selectId);
+  const custom = document.getElementById(customInputId);
+  if (!sel) return "";
+  if (sel.value === "__CUSTOM__") {
+    return custom ? custom.value.trim() : "";
+  }
+  return sel.value;
+}
+
+function toggleCustomCityInput(selectId, customInputId) {
+  const sel = document.getElementById(selectId);
+  const custom = document.getElementById(customInputId);
+  if (!sel || !custom) return;
+  if (sel.value === "__CUSTOM__") {
+    custom.classList.remove("hidden");
+    custom.focus();
+  } else {
+    custom.classList.add("hidden");
+  }
+}
+
+function syncRouteSelectors(fromPrefix, toPrefix) {
+  const srcSel = document.getElementById(`${fromPrefix}Source`);
+  const dstSel = document.getElementById(`${fromPrefix}Destination`);
+  const prefSel = document.getElementById(fromPrefix === "input" ? "inputPreference" : "optPreference");
+
+  const tSrc = document.getElementById(`${toPrefix}Source`);
+  const tDst = document.getElementById(`${toPrefix}Destination`);
+  const tPref = document.getElementById(toPrefix === "input" ? "inputPreference" : "optPreference");
+
+  if (srcSel && tSrc && tSrc.value !== srcSel.value) tSrc.value = srcSel.value;
+  if (dstSel && tDst && tDst.value !== dstSel.value) tDst.value = dstSel.value;
+  if (prefSel && tPref && tPref.value !== prefSel.value) tPref.value = prefSel.value;
+
+  toggleCustomCityInput(`${toPrefix}Source`, `${toPrefix}SourceCustom`);
+  toggleCustomCityInput(`${toPrefix}Destination`, `${toPrefix}DestinationCustom`);
+}
+
+function swapLocations(sourceId, destId, sourceCustomId, destCustomId) {
+  const srcEl = document.getElementById(sourceId);
+  const dstEl = document.getElementById(destId);
+  if (!srcEl || !dstEl) return;
+
+  const tmp = srcEl.value;
+  srcEl.value = dstEl.value;
+  dstEl.value = tmp;
+
+  const cSrc = document.getElementById(sourceCustomId);
+  const cDst = document.getElementById(destCustomId);
+  if (cSrc && cDst) {
+    const tmpC = cSrc.value;
+    cSrc.value = cDst.value;
+    cDst.value = tmpC;
+  }
+
+  toggleCustomCityInput(sourceId, sourceCustomId);
+  toggleCustomCityInput(destId, destCustomId);
+}
+
+function getBadgeClassForRisk(level) {
+  const lv = (level || "LOW").toUpperCase();
+  if (lv === "CRITICAL" || lv === "HIGH") return "badge-red";
+  if (lv === "MEDIUM") return "badge-amber";
+  return "badge-green";
+}
+
+function getTextClassForRisk(level) {
+  const lv = (level || "LOW").toUpperCase();
+  if (lv === "CRITICAL" || lv === "HIGH") return "text-red";
+  if (lv === "MEDIUM") return "text-amber";
+  return "text-green";
+}
+
+async function predictAndRenderRoute(source, destination, preference = "Safest", silent = false) {
+  if (!source || !destination) {
+    if (!silent) showToast("Please choose both Source and Destination.", "danger");
+    return null;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/routes/recommend`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source, destination, preference }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      if (!silent) showToast(data.detail || "Route recommendation failed", "danger");
+      return null;
+    }
+
+    state.lastRouteResult = data;
+    renderRoutePredictionUI(data);
+    updateMapForRecommendedCorridor(data);
+    return data;
+  } catch (err) {
+    console.error("Route recommendation error:", err);
+    if (!silent) showToast("Unable to connect to route recommendation API.", "danger");
+    return null;
+  }
+}
+
+function renderRoutePredictionUI(data) {
+  const rec = data.recommended_road;
+  const alt = (data.alternate_routes && data.alternate_routes[0]) || null;
+  const srcCity = data.source?.city || "Origin";
+  const dstCity = data.destination?.city || "Destination";
+
+  // Header status pill
+  const headerStatus = document.getElementById("headerStatusText");
+  if (headerStatus) {
+    headerStatus.textContent = `${srcCity} – ${dstCity} (${rec.nh_number})`;
+  }
+
+  // Tab 1 Dispatch NH Banner
+  const pill = document.getElementById("dispatchNhPill");
+  const name = document.getElementById("dispatchNhName");
+  const badge = document.getElementById("dispatchNhRiskBadge");
+  const path = document.getElementById("dispatchNhPath");
+  const dist = document.getElementById("dispatchNhDist");
+  const time = document.getElementById("dispatchNhTime");
+  const reason = document.getElementById("dispatchNhReason");
+
+  if (pill) pill.textContent = rec.nh_number;
+  if (name) name.textContent = rec.road_name;
+  if (badge) {
+    badge.className = `badge ${getBadgeClassForRisk(rec.risk_level)}`;
+    badge.textContent = `${rec.risk_level} RISK (${rec.risk_score}%)`;
+  }
+  if (path) path.textContent = rec.highway_corridor;
+  if (dist) dist.textContent = `${rec.distance_km} km`;
+  if (time) time.textContent = rec.estimated_time;
+  if (reason) reason.textContent = rec.reason;
+
+  // Tab 2 Metrics
+  const mActive = document.getElementById("metricActiveRoute");
+  const mEta = document.getElementById("metricOptEta");
+  const mDist = document.getElementById("metricOptDist");
+  const mRisk = document.getElementById("metricOptRiskLevel");
+  if (mActive) mActive.textContent = `${rec.nh_number} (${srcCity}-${dstCity})`;
+  if (mEta) mEta.textContent = rec.estimated_time;
+  if (mDist) mDist.textContent = `${rec.distance_km} km`;
+  if (mRisk) {
+    mRisk.textContent = `${rec.risk_level} (${rec.risk_score}%)`;
+    mRisk.className = `metric-val ${getTextClassForRisk(rec.risk_level)}`;
+  }
+
+  // Tab 2 Recommended Card
+  document.getElementById("optRecTitle").textContent = `Recommended: ${rec.nh_number}`;
+  const recBadge = document.getElementById("optRecBadge");
+  recBadge.className = `badge ${getBadgeClassForRisk(rec.risk_level)} ml-auto`;
+  recBadge.textContent = rec.blocked ? "BLOCKED" : `${rec.risk_level} RISK`;
+  document.getElementById("optRecPath").textContent = rec.highway_corridor;
+  document.getElementById("optRecDist").textContent = `${rec.distance_km} km`;
+  document.getElementById("optRecTime").textContent = rec.estimated_time;
+  const recRiskBadge = document.getElementById("optRecRisk");
+  recRiskBadge.className = `badge ${getBadgeClassForRisk(rec.risk_level)}`;
+  recRiskBadge.textContent = `${rec.risk_score}% ${rec.risk_level}`;
+  document.getElementById("optRecTerrain").textContent = rec.terrain_type;
+
+  // Tab 2 Alternate Card
+  const altTitle = document.getElementById("optAltTitle");
+  const altBadge = document.getElementById("optAltBadge");
+  const altPath = document.getElementById("optAltPath");
+  const altDist = document.getElementById("optAltDist");
+  const altTime = document.getElementById("optAltTime");
+  const altRisk = document.getElementById("optAltRisk");
+  const altTerrain = document.getElementById("optAltTerrain");
+  const altIcon = document.getElementById("optAltIcon");
+
+  if (alt) {
+    altTitle.textContent = `Alternate: ${alt.nh_number}`;
+    altBadge.className = `badge ${getBadgeClassForRisk(alt.risk_level)} ml-auto`;
+    altBadge.textContent = alt.blocked ? "CRITICAL / BLOCKED" : `${alt.risk_level} RISK`;
+    altPath.textContent = alt.highway_corridor;
+    altDist.textContent = `${alt.distance_km} km`;
+    altTime.textContent = alt.estimated_time;
+    altTime.className = `value ${getTextClassForRisk(alt.risk_level)}`;
+    altRisk.className = `badge ${getBadgeClassForRisk(alt.risk_level)}`;
+    altRisk.textContent = `${alt.risk_score}% ${alt.risk_level}`;
+    altTerrain.textContent = alt.terrain_type;
+    if (altIcon) {
+      altIcon.className = `fa-solid ${alt.blocked || alt.risk_level === "CRITICAL" ? "fa-circle-exclamation text-red" : "fa-route text-amber"}`;
+    }
+  } else {
+    altTitle.textContent = "No Secondary NH Alternate";
+    altBadge.className = "badge badge-blue ml-auto";
+    altBadge.textContent = "SINGLE CORRIDOR";
+    altPath.textContent = `Direct ${rec.nh_number} is the sole National Highway connecting ${srcCity} and ${dstCity}.`;
+    altDist.textContent = "—";
+    altTime.textContent = "—";
+    altRisk.className = "badge badge-blue";
+    altRisk.textContent = "N/A";
+    altTerrain.textContent = rec.terrain_type;
+  }
+
+  // Update map legend labels
+  const legAlt = document.getElementById("legendAltLabel");
+  const legPri = document.getElementById("legendPrimaryLabel");
+  const legOrg = document.getElementById("legendOriginLabel");
+  const legDst = document.getElementById("legendDestLabel");
+  if (legAlt) legAlt.textContent = `${rec.nh_number} (Recommended)`;
+  if (legPri) legPri.textContent = alt ? `${alt.nh_number} (Alternate)` : "Alternate NH";
+  if (legOrg) legOrg.textContent = `${srcCity} (Source)`;
+  if (legDst) legDst.textContent = `${dstCity} (Destination)`;
+}
+
+function updateMapForRecommendedCorridor(data) {
+  if (!state.map) return;
+
+  const rec = data.recommended_road;
+  const alt = (data.alternate_routes && data.alternate_routes[0]) || null;
+  const src = data.source;
+  const dst = data.destination;
+
+  const isGuwahatiSilchar =
+    [src.city.toLowerCase(), dst.city.toLowerCase()].includes("guwahati") &&
+    [src.city.toLowerCase(), dst.city.toLowerCase()].includes("silchar");
+
+  let recCoords = rec.path_coordinates || [
+    [src.latitude, src.longitude],
+    [dst.latitude, dst.longitude],
+  ];
+  let altCoords = alt?.path_coordinates || [];
+
+  if (isGuwahatiSilchar && typeof REAL_ROUTE_GEOMETRY !== "undefined") {
+    if (rec.nh_number.includes("27")) {
+      recCoords = REAL_ROUTE_GEOMETRY.alternate;
+      altCoords = REAL_ROUTE_GEOMETRY.primary;
+    } else {
+      recCoords = REAL_ROUTE_GEOMETRY.primary;
+      altCoords = REAL_ROUTE_GEOMETRY.alternate;
+    }
+  }
+
+  state.currentRecommendedCoords = recCoords;
+  state.currentAlternateCoords = altCoords.length ? altCoords : recCoords;
+  MOCK_DATA.alternateRoute = recCoords;
+  MOCK_DATA.primaryRoute = altCoords.length ? altCoords : recCoords;
+
+  if (state.layers.alternatePolyline) {
+    state.layers.alternatePolyline.setLatLngs(recCoords);
+    state.layers.alternatePolyline.setStyle({
+      color: rec.risk_level === "CRITICAL" ? "#ef4444" : "#10b981",
+      weight: 6,
+      opacity: 0.95,
+    });
+    state.layers.alternatePolyline.setTooltipContent(
+      `Recommended ${rec.nh_number}: ${rec.highway_corridor} (${rec.risk_level} ${rec.risk_score}%)`
+    );
+  }
+
+  if (state.layers.primaryPolyline) {
+    if (altCoords.length > 0) {
+      state.layers.primaryPolyline.setLatLngs(altCoords);
+      state.layers.primaryPolyline.setStyle({
+        color: alt?.blocked || alt?.risk_level === "CRITICAL" ? "#ef4444" : "#f59e0b",
+        weight: 4,
+        opacity: 0.75,
+        dashArray: "10, 8",
+      });
+      state.layers.primaryPolyline.setTooltipContent(
+        `Alternate ${alt?.nh_number || "Corridor"}: ${alt?.risk_level || ""} (${alt?.risk_score || 0}%)`
+      );
+    } else {
+      state.layers.primaryPolyline.setLatLngs([]);
+    }
+  }
+
+  // Update Origin & Destination Hub markers
+  state.layers.hubMarkers.forEach((m) => state.map.removeLayer(m));
+  state.layers.hubMarkers = [];
+
+  const originPin = createPinIcon("pin-hub", "fa-warehouse");
+  const destPin = createPinIcon("pin-dest", "fa-truck-loading");
+
+  const originMarker = L.marker([src.latitude, src.longitude], { icon: originPin })
+    .addTo(state.map)
+    .bindPopup(
+      createHubPopup({
+        name: src.name,
+        city: `${src.city}, ${src.state || "India"}`,
+        type: "Source Hub",
+      })
+    );
+
+  const destMarker = L.marker([dst.latitude, dst.longitude], { icon: destPin })
+    .addTo(state.map)
+    .bindPopup(
+      createHubPopup({
+        name: dst.name,
+        city: `${dst.city}, ${dst.state || "India"}`,
+        type: "Destination Hub",
+      })
+    );
+
+  state.layers.hubMarkers.push(originMarker, destMarker);
+
+  const bounds = L.latLngBounds(recCoords.concat(altCoords));
+  if (bounds.isValid()) {
+    state.map.fitBounds(bounds, { padding: [45, 45], maxZoom: 11 });
+  }
+}
+
+// ==========================================================================
+// 4. 6-Factor ML Risk Predictor (Tab 3)
+// ==========================================================================
+function syncMLInputLabels() {
+  const rain = document.getElementById("mlRainfall")?.value ?? "165";
+  const temp = document.getElementById("mlTemperature")?.value ?? "19";
+  const elev = document.getElementById("mlElevation")?.value ?? "1320";
+  const slope = document.getElementById("mlSlope")?.value ?? "34";
+  const lprob = document.getElementById("mlLandslideProb")?.value ?? "88";
+
+  const setTxt = (id, txt) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  };
+  setTxt("mlRainfallVal", `${rain} mm`);
+  setTxt("mlTemperatureVal", `${temp} °C`);
+  setTxt("mlElevationVal", `${elev} m`);
+  setTxt("mlSlopeVal", `${slope}°`);
+  setTxt("mlLandslideProbVal", `${lprob}%`);
+
+  setTxt("metricRainfallVal", `${rain} mm`);
+  setTxt("metricTemperatureVal", `${temp} °C`);
+  setTxt("metricTerrainSummaryVal", `${elev}m / ${slope}°`);
+}
+
+function applyMLPreset(presetKey) {
+  const p = ML_PRESETS[presetKey];
+  if (!p) return;
+
+  document.querySelectorAll(".preset-chip").forEach((chip) => {
+    chip.classList.toggle("active", chip.getAttribute("data-preset") === presetKey);
+  });
+
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  };
+  setVal("mlRainfall", p.rainfall);
+  setVal("mlTemperature", p.temperature);
+  setVal("mlElevation", p.elevation);
+  setVal("mlSlope", p.slope);
+  setVal("mlTrafficDensity", p.traffic);
+  setVal("mlRoadCondition", p.condition);
+  setVal("mlLandslideProb", p.landslide_prob);
+
+  syncMLInputLabels();
+  runMLPrediction();
+}
+
+function syncLandslideFromCondition() {
+  const cond = document.getElementById("mlRoadCondition")?.value;
+  const slider = document.getElementById("mlLandslideProb");
+  if (!cond || !slider) return;
+  const map = { NORMAL: 10, DAMAGED: 42, WATERLOGGED: 68, LANDSLIDE: 90 };
+  if (map[cond] !== undefined) {
+    slider.value = map[cond];
+    syncMLInputLabels();
+  }
+}
+
+async function fetchLiveWeatherIntoML() {
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/api/prediction/weather-risk?latitude=25.5788&longitude=91.8933`
+    );
+    if (!res.ok) throw new Error("Weather fetch failed");
+    const data = await res.json();
+    if (data.weather) {
+      const rainEl = document.getElementById("mlRainfall");
+      const tempEl = document.getElementById("mlTemperature");
+      if (rainEl) rainEl.value = Math.min(300, Math.round(data.weather.rain ?? 20));
+      if (tempEl) tempEl.value = Math.round(data.weather.temperature ?? 24);
+      syncMLInputLabels();
+      await runMLPrediction();
+      showToast(
+        `Live weather loaded: ${Math.round(data.weather.rain ?? 0)}mm rain, ${Math.round(data.weather.temperature ?? 24)}°C`,
+        "success"
+      );
+    }
+  } catch (err) {
+    showToast("Live weather unavailable; adjust sliders manually.", "info");
+  }
+}
+
+async function runMLPrediction() {
+  syncMLInputLabels();
+
+  const payload = {
+    rainfall: parseFloat(document.getElementById("mlRainfall")?.value || "165"),
+    temperature: parseFloat(document.getElementById("mlTemperature")?.value || "19"),
+    traffic_level: document.getElementById("mlTrafficDensity")?.value || "HIGH",
+    elevation: parseFloat(document.getElementById("mlElevation")?.value || "1320"),
+    slope: parseFloat(document.getElementById("mlSlope")?.value || "34"),
+    condition: document.getElementById("mlRoadCondition")?.value || "LANDSLIDE",
+    landslide_prob: parseFloat(document.getElementById("mlLandslideProb")?.value || "88"),
+  };
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/prediction/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error("Prediction API failed");
+    const data = await res.json();
+    renderMLResultUI(data);
+  } catch (err) {
+    console.error("ML prediction API error:", err);
+  }
+}
+
+function renderMLResultUI(data) {
+  const score = Number(data.risk_score ?? 0);
+  const level = (data.risk_level || "LOW").toUpperCase();
+
+  const scoreVal = document.getElementById("mlScoreVal");
+  const gaugeFill = document.getElementById("mlGaugeFill");
+  const badge = document.getElementById("mlRiskBadge");
+  const card = document.getElementById("mlResultCard");
+  const exp = document.getElementById("mlExplanationText");
+  const rec = document.getElementById("mlRecText");
+  const metricRisk = document.getElementById("metricRiskScore");
+
+  if (scoreVal) scoreVal.textContent = `${score.toFixed(1)}%`;
+  if (gaugeFill) gaugeFill.style.width = `${Math.min(100, Math.max(0, score))}%`;
+
+  if (card) {
+    card.classList.remove("risk-low", "risk-med", "risk-high");
+    card.classList.add(
+      level === "LOW" ? "risk-low" : level === "MEDIUM" ? "risk-med" : "risk-high"
+    );
+  }
+
+  if (badge) {
+    badge.className = `badge ${getBadgeClassForRisk(level)}`;
+    badge.textContent = `${level} RISK`;
+  }
+
+  if (metricRisk) {
+    metricRisk.textContent = `${Math.round(score)}% ${level}`;
+    metricRisk.className = `metric-val ${getTextClassForRisk(level)}`;
+  }
+
+  if (exp && data.explanation) exp.textContent = data.explanation;
+  if (rec && data.safety_recommendation) rec.textContent = data.safety_recommendation;
+
+  const fb = data.factors_breakdown || {};
+  const setBar = (pctId, fillId, pctVal) => {
+    const p = Math.max(0, Math.min(100, Number(pctVal || 0)));
+    const pEl = document.getElementById(pctId);
+    const fEl = document.getElementById(fillId);
+    if (pEl) pEl.textContent = `${p}%`;
+    if (fEl) fEl.style.width = `${p}%`;
+  };
+
+  setBar("factorRainfallPct", "factorRainfallFill", fb.rainfall_pct);
+  setBar("factorTempPct", "factorTempFill", fb.temperature_pct);
+  setBar("factorTrafficPct", "factorTrafficFill", fb.traffic_pct);
+  setBar("factorElevPct", "factorElevFill", fb.elevation_pct);
+  setBar("factorSlopePct", "factorSlopeFill", fb.slope_pct);
+  setBar("factorLandslidePct", "factorLandslideFill", fb.landslide_condition_pct);
+}
+
+// ==========================================================================
+// 5. Backend Fleet, Roads & Alerts Sync
+// ==========================================================================
+async function loadRealVehicles() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/vehicles/`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data.vehicles) && data.vehicles.length > 0) {
+      MOCK_DATA.vehicles = data.vehicles.map((v) => ({
+        id: v.vehicle_id,
+        driver: v.driver_name,
+        age: v.age || 35,
+        licensePlate: v.license_plate || "AS-01-GC-4920",
+        phone: v.phone || "+91 98765 43210",
+        cargo: v.cargo,
+        speed: `${v.speed || 45} km/h`,
+        routeType: v.route_type || (v.status === "DIVERTED" ? "alternate" : "primary"),
+        currentStep: 0,
+        status: v.status === "DIVERTED" ? "Diverted" : v.status === "DELAYED" ? "Delayed" : "On Time",
+        lat: v.latitude,
+        lng: v.longitude,
+      }));
+      renderVehicleMarkers();
+      renderFleetList();
+      renderCargoSelectOptions();
+      populateLoginDriverSelect();
+      populateDispatchDriverSelect();
+      updateDashboardMetrics();
+    }
+  } catch (err) {
+    console.warn("Vehicle API connection fallback:", err);
+  }
+}
+
+async function loadRealRoads() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/roads/`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!state.map || !data.roads) return;
+
+    state.layers.roadMarkers.forEach((m) => state.map.removeLayer(m));
+    state.layers.roadMarkers = [];
+
+    data.roads.forEach((road) => {
+      const riskScore = Number(road.risk_score || 0);
+      const markerColor =
+        road.blocked || riskScore >= 70 ? "#ef4444" : riskScore >= 40 ? "#f59e0b" : "#10b981";
+      const marker = L.circleMarker([road.latitude, road.longitude], {
+        radius: 7,
+        color: markerColor,
+        fillColor: markerColor,
+        fillOpacity: 0.8,
+        weight: 2,
+      }).addTo(state.map);
+
+      marker.bindPopup(`
+        <div class="popup-card">
+          <div class="popup-header">
+            <span class="popup-title">${road.road_name}</span>
+            <span class="badge ${getBadgeClassForRisk(road.ai_risk_level)}">${road.ai_risk_level || "LOW"}</span>
+          </div>
+          <div class="popup-row"><span>NH:</span> <span>${road.nh_number || road.road_id}</span></div>
+          <div class="popup-row"><span>Elevation / Slope:</span> <span>${road.elevation_m || 150}m / ${road.slope_deg || 5}°</span></div>
+          <div class="popup-row"><span>Temp / Rain:</span> <span>${road.temperature_c || 25}°C / ${road.rainfall || 0}mm</span></div>
+          <div class="popup-row"><span>ML Risk Score:</span> <span>${riskScore}%</span></div>
+          <div class="popup-row"><span>Status:</span> <span>${road.blocked ? "BLOCKED" : "OPEN"}</span></div>
+        </div>
+      `);
+      state.layers.roadMarkers.push(marker);
+    });
+  } catch (err) {
+    console.warn("Road API connection fallback:", err);
+  }
+}
+
+async function loadRealAlerts() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/alerts/`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data.alerts) && data.alerts.length > 0) {
+      MOCK_DATA.alerts = data.alerts.map((a, idx) => ({
+        id: a.road_id || `ALT-${idx + 1}`,
+        road: a.road_name,
+        severity:
+          a.blocked || a.risk_level === "CRITICAL" || a.risk_level === "HIGH"
+            ? "Blocked"
+            : a.risk_level === "MEDIUM"
+            ? "High Delay"
+            : "Clear",
+        desc: a.message,
+        timestamp: a.created_at ? new Date(a.created_at).toLocaleTimeString() : "Active",
+      }));
+      renderAlertsFeed();
+      updateDashboardMetrics();
+    }
+  } catch (err) {
+    console.warn("Alert API connection fallback:", err);
+  }
+}
+
+async function loadRealDashboard() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/dashboard/`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data.summary) return;
+    const summary = data.summary;
+    const fleetEl = document.getElementById("metricFleetCount");
+    if (fleetEl && summary.total_vehicles) {
+      fleetEl.textContent = `${summary.total_vehicles} Trucks`;
+    }
+  } catch (_) {}
+}
+
+// ==========================================================================
+// 6. Leaflet Map Setup & Markers
 // ==========================================================================
 function initMap() {
   if (state.map) {
@@ -190,105 +1149,72 @@ function initMap() {
   if (!mapEl || typeof L === "undefined") return;
 
   state.map = L.map("map", {
-    center: [25.60, 92.20],
-    zoom: 8,
-    zoomControl: false
+    center: [25.6, 92.2],
+    zoom: 7,
+    zoomControl: false,
   });
 
   L.control.zoom({ position: "topleft" }).addTo(state.map);
 
-  // OpenStreetMap HOT Map Tiles (No 403 blocks, No API Key Required, Clean & Sharp)
   L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", {
     maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Tiles style by <a href="https://www.hotosm.org/">HOT</a>'
+    attribution: "&copy; OpenStreetMap contributors",
   }).addTo(state.map);
 
-  // Click listener for "Pick Location on Map" in incident reporter modal
   state.map.on("click", (e) => {
     if (state.pickLocationMode) {
       const { lat, lng } = e.latlng;
       document.getElementById("incLat").value = lat.toFixed(4);
       document.getElementById("incLng").value = lng.toFixed(4);
-      
-      const landmarkInput = document.getElementById("incLandmark");
-      if (!landmarkInput.value) {
-        landmarkInput.value = `Pinned Location [${lat.toFixed(4)}, ${lng.toFixed(4)}]`;
-      }
-
+      const lm = document.getElementById("incLandmark");
+      if (lm && !lm.value) lm.value = `Pinned Location [${lat.toFixed(4)}, ${lng.toFixed(4)}]`;
       state.pickLocationMode = false;
       document.getElementById("map").style.cursor = "default";
       showToast("Coordinates picked from map!", "success");
       openReportModal();
     }
   });
-
-  setTimeout(() => {
-    if (state.map) state.map.invalidateSize();
-  }, 200);
 }
 
 function initMapLayers() {
   if (!state.map || state.layers.primaryPolyline) return;
-  // 1. Primary Polyline (NH-6 Hilly Corridor - Red Dashed for Disruption)
+
   state.layers.primaryPolyline = L.polyline(MOCK_DATA.primaryRoute, {
     color: "#ef4444",
-    weight: 5,
-    opacity: 0.85,
-    dashArray: "10, 8"
-  }).addTo(state.map);
+    weight: 4,
+    opacity: 0.75,
+    dashArray: "10, 8",
+  })
+    .addTo(state.map)
+    .bindTooltip("Alternate / Disrupted NH Corridor", { sticky: true });
 
-  state.layers.primaryPolyline.bindTooltip("Primary Corridor: NH-6 (Guwahati - Shillong - Silchar)", {
-    sticky: true
-  });
-
-  // 2. Alternate Polyline (NH-27 East-West Bypass - Solid Green)
   state.layers.alternatePolyline = L.polyline(MOCK_DATA.alternateRoute, {
     color: "#10b981",
-    weight: 5,
-    opacity: 0.9
-  }).addTo(state.map);
+    weight: 6,
+    opacity: 0.95,
+  })
+    .addTo(state.map)
+    .bindTooltip("Recommended Safe NH Corridor", { sticky: true });
 
-  state.layers.alternatePolyline.bindTooltip("Alternate Bypass: NH-27 (Nagaon - Haflong Corridor)", {
-    sticky: true
-  });
-
-  // 3. Logistics Hub Markers
   const originPin = createPinIcon("pin-hub", "fa-warehouse");
   const destPin = createPinIcon("pin-dest", "fa-truck-loading");
+  state.layers.hubMarkers.push(
+    L.marker([MOCK_DATA.hubs.origin.lat, MOCK_DATA.hubs.origin.lng], { icon: originPin })
+      .addTo(state.map)
+      .bindPopup(createHubPopup(MOCK_DATA.hubs.origin)),
+    L.marker([MOCK_DATA.hubs.destination.lat, MOCK_DATA.hubs.destination.lng], { icon: destPin })
+      .addTo(state.map)
+      .bindPopup(createHubPopup(MOCK_DATA.hubs.destination))
+  );
 
-  const originMarker = L.marker([MOCK_DATA.hubs.origin.lat, MOCK_DATA.hubs.origin.lng], { icon: originPin })
-    .addTo(state.map)
-    .bindPopup(createHubPopup(MOCK_DATA.hubs.origin));
-
-  const destMarker = L.marker([MOCK_DATA.hubs.destination.lat, MOCK_DATA.hubs.destination.lng], { icon: destPin })
-    .addTo(state.map)
-    .bindPopup(createHubPopup(MOCK_DATA.hubs.destination));
-
-  state.layers.hubMarkers.push(originMarker, destMarker);
-
-  // 4. Hazard Markers (Red Blocked Zone & Yellow High Delay Zone)
-  const hazardPinRed = createPinIcon("pin-hazard", "fa-triangle-exclamation");
-  const blockageMarker = L.marker([MOCK_DATA.blockageZone.lat, MOCK_DATA.blockageZone.lng], { icon: hazardPinRed })
+  const hazardMarker = L.marker([MOCK_DATA.blockageZone.lat, MOCK_DATA.blockageZone.lng], {
+    icon: createPinIcon("pin-hazard", "fa-triangle-exclamation"),
+  })
     .addTo(state.map)
     .bindPopup(createHazardPopup(MOCK_DATA.blockageZone));
-  blockageMarker.alertId = "ALT-01";
+  hazardMarker.alertId = "ALT-01";
+  state.layers.hazardMarkers.push(hazardMarker);
 
-  const hazardPinAmber = createPinIcon("pin-amber", "fa-cloud-showers-water");
-  const jaintiaMarker = L.marker([25.4500, 92.2000], { icon: hazardPinAmber })
-    .addTo(state.map)
-    .bindPopup(createHazardPopup({
-      id: "ALT-02",
-      title: "Jaintia Hills Sector (NH-6)",
-      severity: "High Delay",
-      cause: "Flash flood waterlogging near Jowai crossing. Single-lane emergency traffic only.",
-      statusText: "NH-6 High Delay - Single Lane Active",
-      riskScore: 62
-    }));
-  jaintiaMarker.alertId = "ALT-02";
-
-  state.layers.hazardMarkers.push(blockageMarker, jaintiaMarker);
-
-  // 5. Initial Vehicle Markers
   renderVehicleMarkers();
 }
 
@@ -298,7 +1224,7 @@ function createPinIcon(cssClass, iconClass) {
     html: `<div class="marker-pin ${cssClass}"><i class="fa-solid ${iconClass}"></i></div>`,
     iconSize: [34, 34],
     iconAnchor: [17, 34],
-    popupAnchor: [0, -30]
+    popupAnchor: [0, -30],
   });
 }
 
@@ -306,15 +1232,13 @@ function createVehicleIcon(status, vehicleId) {
   let statusClass = "";
   if (status === "Diverted") statusClass = "status-diverted";
   if (status === "Delayed") statusClass = "status-delayed";
-
-  const tagLabel = vehicleId ? `<span class="vehicle-tag">${vehicleId}</span>` : '';
-
+  const tagLabel = vehicleId ? `<span class="vehicle-tag">${vehicleId}</span>` : "";
   return L.divIcon({
     className: "custom-div-icon",
     html: `<div class="vehicle-marker-box ${statusClass}"><i class="fa-solid fa-truck"></i>${tagLabel}</div>`,
     iconSize: [40, 40],
     iconAnchor: [20, 20],
-    popupAnchor: [0, -22]
+    popupAnchor: [0, -22],
   });
 }
 
@@ -333,24 +1257,20 @@ function createHubPopup(hub) {
 
 function createHazardPopup(hazard) {
   const alertId = hazard.id || "ALT-01";
-  const isGreen = hazard.severity === "Minor Risk" || hazard.severity === "Caution";
+  const isGreen = hazard.severity === "Minor Risk" || hazard.severity === "Clear";
   const isYellow = hazard.severity === "High Delay";
-  
   const badgeClass = isGreen ? "badge-green" : isYellow ? "badge-amber" : "badge-red";
   const titleClass = isGreen ? "text-green" : isYellow ? "text-amber" : "text-red";
-  const displaySev = isGreen ? "MINOR RISK" : hazard.severity.toUpperCase();
-
   return `
     <div class="popup-card">
       <div class="popup-header">
         <span class="popup-title ${titleClass}">${hazard.title}</span>
-        <span class="badge ${badgeClass}">${displaySev}</span>
+        <span class="badge ${badgeClass}">${(hazard.severity || "BLOCKED").toUpperCase()}</span>
       </div>
-      <div class="popup-row"><span>Root Cause:</span> <span>${hazard.cause}</span></div>
-      <div class="popup-row"><span>Corridor Status:</span> <span class="${titleClass}">${hazard.statusText}</span></div>
-      ${hazard.riskScore ? `<div class="popup-row"><span>Disruption Risk:</span> <span class="${titleClass}">${hazard.riskScore}%</span></div>` : ''}
+      <div class="popup-row"><span>Cause:</span> <span>${hazard.cause}</span></div>
+      <div class="popup-row"><span>Status:</span> <span class="${titleClass}">${hazard.statusText}</span></div>
       <button class="btn btn-success btn-sm btn-full mt-2" onclick="removeIncident('${alertId}')">
-        <i class="fa-solid fa-circle-check"></i> Clear & Resolve Hazard
+        <i class="fa-solid fa-circle-check"></i> Clear &amp; Resolve Hazard
       </button>
     </div>
   `;
@@ -361,546 +1281,276 @@ function createVehiclePopup(v) {
     <div class="popup-card">
       <div class="popup-header">
         <span class="popup-title">Fleet ${v.id}</span>
-        <span class="badge ${v.status === 'On Time' ? 'badge-green' : v.status === 'Diverted' ? 'badge-teal' : 'badge-red'}">${v.status}</span>
+        <span class="badge ${v.status === "On Time" ? "badge-green" : v.status === "Diverted" ? "badge-teal" : "badge-red"}">${v.status}</span>
       </div>
       <div class="popup-row"><span>Driver:</span> <span>${v.driver}</span></div>
-      <div class="popup-row"><span>Cargo Payload:</span> <span>${v.cargo}</span></div>
-      <div class="popup-row"><span>Telemetry Speed:</span> <span>${v.speed}</span></div>
-      <div class="popup-row"><span>Active Corridor:</span> <span>${v.routeType === 'primary' ? 'NH-6 Hilly Pass' : 'NH-27 Alternate Bypass'}</span></div>
+      <div class="popup-row"><span>Cargo:</span> <span>${v.cargo}</span></div>
+      <div class="popup-row"><span>Speed:</span> <span>${v.speed}</span></div>
+      <div class="popup-row"><span>Route:</span> <span>${v.assignedNh || (v.routeType === "alternate" ? "Recommended NH" : "Alternate NH")}</span></div>
     </div>
   `;
 }
 
 function renderVehicleMarkers() {
   if (!state.map || !MOCK_DATA.vehicles) return;
+  MOCK_DATA.vehicles.forEach((v, idx) => {
+    let lat = typeof v.lat === "number" && !isNaN(v.lat) ? v.lat : 26.1445;
+    let lng = typeof v.lng === "number" && !isNaN(v.lng) ? v.lng : 91.7362;
 
-  MOCK_DATA.vehicles.forEach((v, index) => {
-    let lat = (typeof v.lat === "number" && !isNaN(v.lat)) ? v.lat : 26.1445;
-    let lng = (typeof v.lng === "number" && !isNaN(v.lng)) ? v.lng : 91.7362;
-
-    // Check spatial overlap with previously rendered vehicles
-    let duplicateCount = 0;
-    for (let i = 0; i < index; i++) {
+    let dup = 0;
+    for (let i = 0; i < idx; i++) {
       const other = MOCK_DATA.vehicles[i];
-      if (typeof other.lat === "number" && !isNaN(other.lat) && typeof other.lng === "number" && !isNaN(other.lng)) {
-        const dist = Math.hypot(lat - other.lat, lng - other.lng);
-        if (dist < 0.015) {
-          duplicateCount++;
-        }
-      }
+      if (Math.hypot(lat - (other.lat || 0), lng - (other.lng || 0)) < 0.015) dup++;
+    }
+    if (dup > 0) {
+      const ang = (dup * Math.PI) / 3;
+      lat += Math.sin(ang) * 0.008;
+      lng += Math.cos(ang) * 0.008;
     }
 
-    // Apply offset for overlapping vehicles
-    if (duplicateCount > 0) {
-      const angle = (duplicateCount * Math.PI) / 3;
-      lat += Math.sin(angle) * 0.008;
-      lng += Math.cos(angle) * 0.008;
-    }
-
-    try {
-      let marker = state.layers.vehicleMarkers[v.id];
-
-      if (!marker) {
-        const icon = createVehicleIcon(v.status, v.id);
-        marker = L.marker([lat, lng], { icon: icon })
-          .addTo(state.map)
-          .bindPopup(createVehiclePopup(v));
+    let marker = state.layers.vehicleMarkers[v.id];
+    if (!marker) {
+      marker = L.marker([lat, lng], { icon: createVehicleIcon(v.status, v.id) })
+        .addTo(state.map)
+        .bindPopup(createVehiclePopup(v));
+      marker.currentStatus = v.status;
+      state.layers.vehicleMarkers[v.id] = marker;
+    } else {
+      marker.setLatLng([lat, lng]);
+      if (marker.currentStatus !== v.status) {
+        marker.setIcon(createVehicleIcon(v.status, v.id));
         marker.currentStatus = v.status;
-        state.layers.vehicleMarkers[v.id] = marker;
-      } else {
-        marker.setLatLng([lat, lng]);
-        if (marker.currentStatus !== v.status) {
-          marker.setIcon(createVehicleIcon(v.status, v.id));
-          marker.currentStatus = v.status;
-        }
-        if (marker.isPopupOpen()) {
-          marker.getPopup().setContent(createVehiclePopup(v));
-        }
       }
-    } catch (markerErr) {
-      console.warn("Marker creation skipped for vehicle:", v.id, markerErr);
+      if (marker.isPopupOpen()) marker.getPopup().setContent(createVehiclePopup(v));
     }
   });
 }
 
 // ==========================================================================
-// 5. Vehicle Simulation Engine
+// 7. Dispatch Generator, Simulation & Cargo Control
 // ==========================================================================
+function findClosestRouteStep(lat, lng, route) {
+  let minIdx = 0;
+  let minDist = Infinity;
+  for (let i = 0; i < route.length; i++) {
+    const d = Math.hypot(lat - route[i][0], lng - route[i][1]);
+    if (d < minDist) {
+      minDist = d;
+      minIdx = i;
+    }
+  }
+  return minIdx;
+}
+
+function populateDispatchDriverSelect() {
+  const selectEl = document.getElementById("inputDriverSelect");
+  if (!selectEl) return;
+  const cur = selectEl.value;
+  selectEl.innerHTML = "";
+  MOCK_DATA.vehicles.forEach((v) => {
+    const opt = document.createElement("option");
+    opt.value = v.id;
+    opt.textContent = `${v.driver} (${v.id} - ${v.licensePlate || "AS-01-GC-4920"})`;
+    selectEl.appendChild(opt);
+  });
+  const regOpt = document.createElement("option");
+  regOpt.value = "__REGISTER_NEW__";
+  regOpt.textContent = "+ Register New Driver...";
+  selectEl.appendChild(regOpt);
+
+  if (cur && MOCK_DATA.vehicles.some((v) => v.id === cur)) selectEl.value = cur;
+  else if (MOCK_DATA.vehicles.length) selectEl.value = MOCK_DATA.vehicles[0].id;
+  syncDispatchFormWithSelectedDriver();
+}
+
+function syncDispatchFormWithSelectedDriver() {
+  const selectEl = document.getElementById("inputDriverSelect");
+  const vehicleInput = document.getElementById("inputVehicleId");
+  const cargoSelect = document.getElementById("inputCargoType");
+  if (!selectEl || !selectEl.value) return;
+
+  if (selectEl.value === "__REGISTER_NEW__") {
+    openDriverRegisterModal();
+    if (MOCK_DATA.vehicles.length) {
+      selectEl.value = MOCK_DATA.vehicles[0].id;
+      syncDispatchFormWithSelectedDriver();
+    }
+    return;
+  }
+
+  const v = MOCK_DATA.vehicles.find((item) => item.id === selectEl.value);
+  if (v) {
+    if (vehicleInput) vehicleInput.value = v.id;
+    if (cargoSelect && v.cargo && Array.from(cargoSelect.options).some((o) => o.value === v.cargo)) {
+      cargoSelect.value = v.cargo;
+    }
+  }
+}
+
+async function handleUserDispatchSubmit(e) {
+  e.preventDefault();
+  const source = readLocationValue("inputSource", "inputSourceCustom");
+  const destination = readLocationValue("inputDestination", "inputDestinationCustom");
+  const preference = document.getElementById("inputPreference")?.value || "Safest";
+  const driverSelect = document.getElementById("inputDriverSelect");
+  const cargoType = document.getElementById("inputCargoType")?.value || "Emergency Cargo";
+
+  if (!driverSelect || !driverSelect.value || driverSelect.value === "__REGISTER_NEW__") {
+    showToast("Please select a valid registered driver", "danger");
+    return;
+  }
+
+  const routeData = await predictAndRenderRoute(source, destination, preference, false);
+  if (!routeData) return;
+
+  const rec = routeData.recommended_road;
+  const v = MOCK_DATA.vehicles.find((item) => item.id === driverSelect.value);
+  if (!v) return;
+
+  const routeCoords = state.currentRecommendedCoords || rec.path_coordinates;
+  const startPos = routeCoords[0] || [routeData.source.latitude, routeData.source.longitude];
+
+  v.cargo = cargoType;
+  v.routeType = "alternate";
+  v.assignedNh = rec.nh_number;
+  v.currentStep = 0;
+  v.status = rec.risk_level === "CRITICAL" ? "Delayed" : "Diverted";
+  v.lat = startPos[0];
+  v.lng = startPos[1];
+
+  try {
+    await fetch(
+      `${API_BASE_URL}/api/vehicles/${encodeURIComponent(v.id)}/location?latitude=${encodeURIComponent(v.lat)}&longitude=${encodeURIComponent(v.lng)}`,
+      { method: "PUT" }
+    );
+    await fetch(
+      `${API_BASE_URL}/api/vehicles/${encodeURIComponent(v.id)}/status?status=${encodeURIComponent(v.status === "Diverted" ? "DIVERTED" : "DELAYED")}&speed=52`,
+      { method: "PUT" }
+    );
+  } catch (_) {}
+
+  renderVehicleMarkers();
+  renderFleetList();
+  renderCargoSelectOptions();
+  updateDashboardMetrics();
+
+  MOCK_DATA.alerts.unshift({
+    id: `ALT-${Date.now()}`,
+    timestamp: "Just Now",
+    road: `${routeData.source.city} → ${routeData.destination.city} (${rec.nh_number})`,
+    severity: rec.risk_level === "LOW" ? "Clear" : rec.risk_level === "MEDIUM" ? "High Delay" : "Blocked",
+    desc: `Dispatched ${v.driver} (${v.id}) with ${cargoType} on ${rec.nh_number}. Risk: ${rec.risk_level} (${rec.risk_score}%).`,
+  });
+  renderAlertsFeed();
+
+  showToast(
+    `Dispatched ${v.driver} (${v.id}) via ${rec.nh_number} — ${rec.risk_level} Risk (${rec.risk_score}%)`,
+    rec.risk_level === "CRITICAL" ? "danger" : "success"
+  );
+}
+
 function toggleSimulation() {
   state.simulation.isRunning = !state.simulation.isRunning;
-
-  const simToggleBtn = document.getElementById("simToggleBtn");
-  if (!simToggleBtn) return;
-
+  const btn = document.getElementById("simToggleBtn");
+  if (!btn) return;
   if (state.simulation.isRunning) {
-    simToggleBtn.innerHTML = `<i class="fa-solid fa-pause"></i> <span id="simBtnText">Pause Simulation</span>`;
-    simToggleBtn.className = "btn btn-amber btn-sim";
-    
-    if (state.simulation.intervalId) {
-      clearInterval(state.simulation.intervalId);
-    }
+    btn.innerHTML = `<i class="fa-solid fa-pause"></i> <span id="simBtnText">Pause Simulation</span>`;
+    btn.className = "btn btn-amber btn-sim";
+    if (state.simulation.intervalId) clearInterval(state.simulation.intervalId);
     state.simulation.intervalId = setInterval(stepVehicleSimulation, state.simulation.speedMs);
     showToast("Vehicle telemetry simulation active", "success");
   } else {
-    simToggleBtn.innerHTML = `<i class="fa-solid fa-play"></i> <span id="simBtnText">Start Simulation</span>`;
-    simToggleBtn.className = "btn btn-primary btn-sim";
-
-    if (state.simulation.intervalId) {
-      clearInterval(state.simulation.intervalId);
-      state.simulation.intervalId = null;
-    }
+    btn.innerHTML = `<i class="fa-solid fa-play"></i> <span id="simBtnText">Start Simulation</span>`;
+    btn.className = "btn btn-primary btn-sim";
+    if (state.simulation.intervalId) clearInterval(state.simulation.intervalId);
+    state.simulation.intervalId = null;
     showToast("Vehicle simulation paused", "info");
   }
 }
 
 function stepVehicleSimulation() {
-  MOCK_DATA.vehicles.forEach(v => {
-    const route = (v.routeType === "alternate" || v.routeType === "alternateRoute") ? MOCK_DATA.alternateRoute : MOCK_DATA.primaryRoute;
+  MOCK_DATA.vehicles.forEach((v) => {
+    const route = v.routeType === "alternate" ? MOCK_DATA.alternateRoute : MOCK_DATA.primaryRoute;
     if (!route || !route.length) return;
-    
     if (typeof v.currentStep !== "number" || isNaN(v.currentStep)) {
-      v.currentStep = findClosestRouteStep(v.lat || 26.1445, v.lng || 91.7362, route);
+      v.currentStep = findClosestRouteStep(v.lat || route[0][0], v.lng || route[0][1], route);
     }
-    
-    // Step size for high-resolution road geometry
-    const stepSize = route.length > 500 ? 15 : 1;
-    v.currentStep = Math.floor((v.currentStep + stepSize) % route.length);
-    
+    const stepSize = route.length > 300 ? 15 : 1;
+    v.currentStep = (v.currentStep + stepSize) % route.length;
     const pos = route[v.currentStep];
-    if (pos && typeof pos[0] === "number" && typeof pos[1] === "number") {
+    if (pos) {
       v.lat = pos[0];
       v.lng = pos[1];
-    } else {
-      v.currentStep = 0;
-      const fallbackPos = route[0];
-      if (fallbackPos) {
-        v.lat = fallbackPos[0];
-        v.lng = fallbackPos[1];
-      }
-    }
-
-    // Check proximity to blockage zone
-    if (v.routeType === "primary") {
-      const distToBlockage = Math.hypot(v.lat - MOCK_DATA.blockageZone.lat, v.lng - MOCK_DATA.blockageZone.lng);
-      if (distToBlockage < 0.05) {
-        v.status = "Delayed";
-      } else if (v.status === "Delayed") {
-        v.status = "On Time";
-      }
-    } else {
-      v.status = "Diverted";
     }
   });
-
   renderVehicleMarkers();
   renderFleetList();
-}
-
-// ==========================================================================
-// 6. ML Disruption Risk Scoring & Explanation Engine
-// ==========================================================================
-function runMLPrediction() {
-  const routeChoice = document.getElementById("mlRouteSelect").value;
-  const rainfall = parseInt(document.getElementById("mlRainfall").value, 10);
-  const terrainKey = document.getElementById("mlTerrain").value;
-
-  const terrainWeight = MOCK_DATA.terrainWeights[terrainKey] || 0.38;
-  const baseVulnerability = routeChoice === "primary" ? 40 : 10;
-
-  let riskScore = Math.min(100, Math.round(baseVulnerability + (rainfall * terrainWeight)));
-
-  const gaugeFill = document.getElementById("mlGaugeFill");
-  const scoreVal = document.getElementById("mlScoreVal");
-  const riskBadge = document.getElementById("mlRiskBadge");
-  const resultCard = document.getElementById("mlResultCard");
-  const threatText = document.getElementById("mlThreatText");
-  const recText = document.getElementById("mlRecText");
-  const explanationText = document.getElementById("mlExplanationText");
-
-  scoreVal.textContent = `${riskScore}%`;
-  gaugeFill.style.width = `${riskScore}%`;
-
-  resultCard.classList.remove("risk-low", "risk-med", "risk-high");
-
-  if (riskScore < 35) {
-    resultCard.classList.add("risk-low");
-    riskBadge.className = "badge badge-green";
-    riskBadge.textContent = "CLEAR / LOW RISK";
-    threatText.textContent = "Corridor clear. Normal movement anticipated.";
-    recText.textContent = "Maintain primary route. No diversion necessary.";
-    explanationText.textContent = `Light rainfall (${rainfall}mm) combined with stable terrain results in minimal soil erosion and safe transit conditions.`;
-  } else if (riskScore < 70) {
-    resultCard.classList.add("risk-med");
-    riskBadge.className = "badge badge-amber";
-    riskBadge.textContent = "HIGH WATERLOGGING RISK";
-    threatText.textContent = "Moderate flash flooding threat at low-lying river passes.";
-    recText.textContent = "Proceed with caution. Keep NH-27 alternate bypass on standby.";
-    explanationText.textContent = `Monsoon rainfall (${rainfall}mm) in riverine flood basin causes water accumulation near bridge approaches and single-lane delays.`;
-  } else {
-    resultCard.classList.add("risk-high");
-    riskBadge.className = "badge badge-red";
-    riskBadge.textContent = "CRITICAL LANDSLIDE RISK";
-    threatText.textContent = `Sonapur Tunnel Blockage Highly Probable (${rainfall}mm rainfall in Ghat zone).`;
-    recText.textContent = "Divert all active dispatch vehicles via NH-27 Nagaon-Haflong Bypass.";
-    explanationText.textContent = `Torrential monsoon rainfall (${rainfall}mm) exceeding saturation thresholds on steep 45° shale soil slopes triggers severe mudslides along Sonapur Tunnel on NH-6.`;
-  }
-
-  // Update central metric card & rainfall display
-  document.getElementById("metricRiskScore").textContent = `${riskScore}% ${riskScore >= 70 ? 'Critical' : riskScore >= 35 ? 'Moderate' : 'Clear'}`;
-  document.getElementById("metricRiskScore").className = `metric-val ${riskScore >= 70 ? 'text-red' : riskScore >= 35 ? 'text-amber' : 'text-green'}`;
-  document.getElementById("metricRainfallVal").textContent = `${rainfall} mm`;
-}
-
-// ==========================================================================
-// 7. Route Switcher & Optimizer Logic
-// ==========================================================================
-function applyAlternateRoute() {
-  state.activeRouteMode = "alternate";
-
-  // Polyline highlighting
-  state.layers.primaryPolyline.setStyle({ color: "#ef4444", weight: 3, opacity: 0.5 });
-  state.layers.alternatePolyline.setStyle({ color: "#10b981", weight: 7, opacity: 1.0 });
-
-  // Reroute trucks to NH-27
-  MOCK_DATA.vehicles.forEach(v => {
-    v.routeType = "alternate";
-    v.status = "Diverted";
-    v.currentStep = Math.floor(MOCK_DATA.alternateRoute.length * 0.3);
-    const [lat, lng] = MOCK_DATA.alternateRoute[v.currentStep];
-    v.lat = lat;
-    v.lng = lng;
-  });
-
-  renderVehicleMarkers();
-  renderFleetList();
-  renderCargoSelectOptions();
-  updateDashboardMetrics();
-  showToast("NH-27 Alternate Bypass applied to active fleet!", "success");
-}
-
-function resetPrimaryRoute() {
-  state.activeRouteMode = "primary";
-
-  state.layers.primaryPolyline.setStyle({ color: "#ef4444", weight: 5, opacity: 0.85 });
-  state.layers.alternatePolyline.setStyle({ color: "#10b981", weight: 5, opacity: 0.85 });
-
-  MOCK_DATA.vehicles.forEach(v => {
-    v.routeType = "primary";
-    v.status = "On Time";
-    v.currentStep = Math.floor(MOCK_DATA.primaryRoute.length * 0.2);
-    const [lat, lng] = MOCK_DATA.primaryRoute[v.currentStep];
-    v.lat = lat;
-    v.lng = lng;
-  });
-
-  renderVehicleMarkers();
-  renderFleetList();
-  renderCargoSelectOptions();
-  updateDashboardMetrics();
-  showToast("Fleet reverted to Primary NH-6 Corridor", "info");
 }
 
 function renderCargoSelectOptions() {
   const selectEl = document.getElementById("cargoRouteSelect");
   if (!selectEl) return;
-  const currentVal = selectEl.value;
+  const cur = selectEl.value;
   selectEl.innerHTML = "";
-
-  MOCK_DATA.vehicles.forEach(v => {
+  MOCK_DATA.vehicles.forEach((v) => {
     const opt = document.createElement("option");
     opt.value = v.id;
-    const routeLabel = (v.routeType === "alternate" || v.routeType === "alternateRoute") ? "NH-27 Bypass" : "NH-6 Primary";
-    opt.textContent = `${v.id} - ${v.cargo} [Driver: ${v.driver}] (${routeLabel})`;
+    const label = v.assignedNh || (v.routeType === "alternate" ? "Recommended NH" : "Alternate NH");
+    opt.textContent = `${v.id} - ${v.cargo} [Driver: ${v.driver}] (${label})`;
     selectEl.appendChild(opt);
   });
-
-  if (currentVal && MOCK_DATA.vehicles.some(v => v.id === currentVal)) {
-    selectEl.value = currentVal;
-  }
+  if (cur && MOCK_DATA.vehicles.some((v) => v.id === cur)) selectEl.value = cur;
 }
 
 function assignSelectedCargoRoute(targetRouteType) {
   const selectEl = document.getElementById("cargoRouteSelect");
-  if (!selectEl || !selectEl.value) {
-    showToast("Please select a cargo / vehicle payload first", "danger");
-    return;
-  }
-
-  const vehicleId = selectEl.value;
-  const v = MOCK_DATA.vehicles.find(item => item.id === vehicleId);
+  if (!selectEl || !selectEl.value) return;
+  const v = MOCK_DATA.vehicles.find((item) => item.id === selectEl.value);
   if (!v) return;
 
   const targetRoute = targetRouteType === "alternate" ? MOCK_DATA.alternateRoute : MOCK_DATA.primaryRoute;
-  
-  // Find step on target route closest to vehicle's current position
-  let newStep = findClosestRouteStep(v.lat || 26.1445, v.lng || 91.7362, targetRoute);
-
-  // Stagger step position if other trucks are close by on the same route
-  const otherVehicleSteps = MOCK_DATA.vehicles
-    .filter(other => other.id !== v.id && (other.routeType === targetRouteType))
-    .map(other => other.currentStep);
-
-  let attempts = 0;
-  while (otherVehicleSteps.some(step => Math.abs(step - newStep) < 70) && attempts < 10) {
-    newStep = (newStep + 90) % targetRoute.length;
-    attempts++;
-  }
-
+  const pos = targetRoute[Math.floor(targetRoute.length * 0.25)] || targetRoute[0];
   v.routeType = targetRouteType;
-  v.currentStep = newStep;
-  
-  const pos = targetRoute[newStep] || targetRoute[0];
   v.lat = pos[0];
   v.lng = pos[1];
+  v.status = targetRouteType === "alternate" ? "Diverted" : "On Time";
 
-  if (targetRouteType === "alternate") {
-    v.status = "Diverted";
-  } else {
-    const distToBlockage = Math.hypot(v.lat - MOCK_DATA.blockageZone.lat, v.lng - MOCK_DATA.blockageZone.lng);
-    v.status = distToBlockage < 0.05 ? "Delayed" : "On Time";
-  }
-
-  // Explicitly update marker in state layers
-  const marker = state.layers.vehicleMarkers[v.id];
-  if (marker) {
-    marker.currentStatus = v.status;
-    marker.setLatLng([v.lat, v.lng]);
-    marker.setIcon(createVehicleIcon(v.status, v.id));
-    if (marker.getPopup()) {
-      marker.getPopup().setContent(createVehiclePopup(v));
-    }
-  }
+  const recNh = state.lastRouteResult?.recommended_road?.nh_number || "NH-27";
+  const altNh = state.lastRouteResult?.alternate_routes?.[0]?.nh_number || "NH-6";
+  v.assignedNh = targetRouteType === "alternate" ? recNh : altNh;
 
   renderVehicleMarkers();
   renderFleetList();
   renderCargoSelectOptions();
   updateDashboardMetrics();
-
-  // Fly map to vehicle position & trigger visual pulse effect
-  if (state.map) {
-    state.map.flyTo([v.lat, v.lng], 12, { duration: 0.8 });
-  }
-
-  if (marker) {
-    const el = marker.getElement();
-    if (el) {
-      const box = el.querySelector(".vehicle-marker-box");
-      if (box) {
-        box.classList.add("pulse-assign");
-        setTimeout(() => box.classList.remove("pulse-assign"), 2400);
-      }
-    }
-    setTimeout(() => {
-      marker.openPopup();
-    }, 350);
-  }
-
-  const routeName = targetRouteType === "alternate" ? "NH-27 Alternate Bypass" : "Primary NH-6 Corridor";
-  showToast(`Cargo '${v.cargo}' (${v.id}) assigned to ${routeName}!`, "success");
+  state.map?.flyTo([v.lat, v.lng], 10, { duration: 0.8 });
+  showToast(`Cargo ${v.id} assigned to ${v.assignedNh}`, "success");
 }
 
 // ==========================================================================
-// 8. User Input Dispatch Panel Handler
-// ==========================================================================
-function getSourceCoordinates(sourceName) {
-  if (sourceName.includes("Shillong")) {
-    return { lat: 25.5788, lng: 91.8933 };
-  } else if (sourceName.includes("Nagaon")) {
-    return { lat: 26.3400, lng: 92.6800 };
-  }
-  return { lat: 26.1445, lng: 91.7362 }; // Default Guwahati
-}
-
-function findClosestRouteStep(lat, lng, route) {
-  let minIndex = 0;
-  let minDistance = Infinity;
-  for (let i = 0; i < route.length; i++) {
-    const d = Math.hypot(lat - route[i][0], lng - route[i][1]);
-    if (d < minDistance) {
-      minDistance = d;
-      minIndex = i;
-    }
-  }
-  return minIndex;
-}
-
-function handleUserDispatchSubmit(e) {
-  e.preventDefault();
-
-  const sourceSelect = document.getElementById("inputSource").value;
-  const destinationSelect = document.getElementById("inputDestination").value;
-  const preference = document.getElementById("inputPreference").value;
-  const vehicleInput = document.getElementById("inputVehicleId");
-  const cargoType = document.getElementById("inputCargoType").value;
-
-  // 1. Ensure Unique Vehicle ID
-  let rawId = vehicleInput.value.trim();
-  if (!rawId) rawId = `TRK-${MOCK_DATA.vehicles.length + 201}`;
-  
-  let finalVehicleId = rawId;
-  let counter = 1;
-  while (MOCK_DATA.vehicles.some(v => v.id === finalVehicleId)) {
-    const match = rawId.match(/^(.*?)(\d+)$/);
-    if (match) {
-      const prefix = match[1];
-      const num = parseInt(match[2], 10) + counter;
-      finalVehicleId = `${prefix}${num}`;
-    } else {
-      finalVehicleId = `${rawId}-${counter}`;
-    }
-    counter++;
-  }
-
-  // 2. Resolve Route & Start Position
-  const isSafest = preference === "Safest" || preference === "Balanced";
-  const routeType = isSafest ? "alternate" : "primary";
-  const status = isSafest ? "Diverted" : "On Time";
-  const targetRoute = routeType === "alternate" ? MOCK_DATA.alternateRoute : MOCK_DATA.primaryRoute;
-
-  const startCoords = getSourceCoordinates(sourceSelect);
-  const startStep = findClosestRouteStep(startCoords.lat, startCoords.lng, targetRoute);
-  const actualStartPos = targetRoute[startStep] || [startCoords.lat, startCoords.lng];
-
-  const driverInput = document.getElementById("inputDriverName");
-  const driverName = driverInput && driverInput.value.trim() ? driverInput.value.trim() : "Assigned Dispatcher";
-
-  const newVehicle = {
-    id: finalVehicleId,
-    driver: driverName,
-    cargo: cargoType,
-    speed: "48 km/h",
-    routeType: routeType,
-    currentStep: startStep,
-    status: status,
-    lat: actualStartPos[0],
-    lng: actualStartPos[1]
-  };
-
-  // Push to MOCK_DATA array
-  MOCK_DATA.vehicles.push(newVehicle);
-
-  // 3. Render Markers & Fleet List
-  if (isSafest && state.activeRouteMode !== "alternate") {
-    applyAlternateRoute();
-  } else {
-    renderVehicleMarkers();
-    renderFleetList();
-    renderCargoSelectOptions();
-    updateDashboardMetrics();
-  }
-
-  // 4. Auto-increment Vehicle ID input field for next dispatch
-  const matchNext = finalVehicleId.match(/^(.*?)(\d+)$/);
-  if (matchNext) {
-    const nextNum = parseInt(matchNext[2], 10) + 1;
-    vehicleInput.value = `${matchNext[1]}${nextNum}`;
-  } else {
-    vehicleInput.value = `TRK-${MOCK_DATA.vehicles.length + 201}`;
-  }
-
-  // 5. Fly map to newly dispatched truck location and open popup
-  state.map.flyTo([actualStartPos[0], actualStartPos[1]], 11, { duration: 1.0 });
-  
-  setTimeout(() => {
-    if (state.layers.vehicleMarkers[finalVehicleId]) {
-      state.layers.vehicleMarkers[finalVehicleId].openPopup();
-    }
-  }, 1100);
-
-  // 6. Prepend alert feed
-  const dispatchAlert = {
-    id: `ALT-0${MOCK_DATA.alerts.length + 1}`,
-    timestamp: "Just Now",
-    road: `${sourceSelect} -> ${destinationSelect}`,
-    severity: isSafest ? "Minor Risk" : "High Delay",
-    desc: `New Dispatch: Vehicle ${finalVehicleId} loaded with ${cargoType} deployed via ${isSafest ? 'NH-27 Bypass' : 'NH-6 Primary'}.`
-  };
-  MOCK_DATA.alerts.unshift(dispatchAlert);
-  renderAlertsFeed();
-
-  showToast(`Vehicle ${finalVehicleId} deployed at ${sourceSelect}! Route: ${isSafest ? 'NH-27 Alternate Bypass' : 'NH-6 Primary'}`, "success");
-}
-
-// ==========================================================================
-// 9. Full Map Toggle Engine
-// ==========================================================================
-function toggleFullMap() {
-  state.isFullMap = !state.isFullMap;
-  const mainContainer = document.getElementById("mainContainer");
-  const fullMapToggleBtn = document.getElementById("fullMapToggleBtn");
-
-  if (!fullMapToggleBtn) return;
-
-  if (state.isFullMap) {
-    if (mainContainer) mainContainer.classList.add("full-map");
-    fullMapToggleBtn.className = "btn btn-teal";
-    fullMapToggleBtn.innerHTML = `<i class="fa-solid fa-compress"></i> <span id="fullMapBtnText">Show Dashboard</span>`;
-    showToast("Fullscreen map mode activated", "info");
-  } else {
-    if (mainContainer) mainContainer.classList.remove("full-map");
-    fullMapToggleBtn.className = "btn btn-teal";
-    fullMapToggleBtn.innerHTML = `<i class="fa-solid fa-expand"></i> <span id="fullMapBtnText">Full Map</span>`;
-    showToast("Dashboard telemetry view restored", "info");
-  }
-
-  setTimeout(() => { if (state.map) state.map.invalidateSize(); }, 150);
-  setTimeout(() => { if (state.map) state.map.invalidateSize(); }, 300);
-  setTimeout(() => { if (state.map) state.map.invalidateSize(); }, 450);
-}
-
-// ==========================================================================
-// 10. Fleet & Alerts Feed Renderer & Metrics Updater
+// 8. Dashboard Metrics, Fleet, Alerts & Driver Portal
 // ==========================================================================
 function updateDashboardMetrics() {
-  const onTimeCount = MOCK_DATA.vehicles.filter(v => v.status === 'On Time').length;
-  const divertedCount = MOCK_DATA.vehicles.filter(v => v.status === 'Diverted').length;
-  const delayedCount = MOCK_DATA.vehicles.filter(v => v.status === 'Delayed').length;
+  const onTime = MOCK_DATA.vehicles.filter((v) => v.status === "On Time").length;
+  const diverted = MOCK_DATA.vehicles.filter((v) => v.status === "Diverted").length;
+  const delayed = MOCK_DATA.vehicles.filter((v) => v.status === "Delayed").length;
 
-  document.getElementById("metricFleetCount").textContent = `${MOCK_DATA.vehicles.length} Trucks`;
-  const activeRouteText = state.activeRouteMode === "alternate" ? "NH-27 Alternate Bypass" : "NH-6 Primary Corridor";
-  if (document.getElementById("metricActiveRoute")) {
-    document.getElementById("metricActiveRoute").textContent = activeRouteText;
-  }
-
-  if (document.getElementById("metricOnTimeCount")) {
-    document.getElementById("metricOnTimeCount").textContent = `${onTimeCount} ${onTimeCount === 1 ? 'Truck' : 'Trucks'}`;
-    document.getElementById("metricDivertedCount").textContent = `${divertedCount} ${divertedCount === 1 ? 'Truck' : 'Trucks'}`;
-    document.getElementById("metricDelayedCount").textContent = `${delayedCount} ${delayedCount === 1 ? 'Truck' : 'Trucks'}`;
-  }
-
-  const blockedEl = document.getElementById("metricBlockedHighways");
-  if (blockedEl) {
-    const blockedAlerts = MOCK_DATA.alerts.filter(a => a.severity === "Blocked");
-    if (blockedAlerts.length > 0) {
-      const roadText = blockedAlerts[0].road;
-      blockedEl.textContent = roadText.length > 18 ? roadText.substring(0, 16) + '...' : roadText;
-      blockedEl.className = "metric-val text-red";
-    } else {
-      blockedEl.textContent = "None (All Clear)";
-      blockedEl.className = "metric-val text-green";
-    }
-  }
-
-  const heavyDelayEl = document.getElementById("metricHeavyDelay");
-  if (heavyDelayEl) {
-    const delayAlerts = MOCK_DATA.alerts.filter(a => a.severity === "High Delay" || a.severity === "Heavy Delay" || a.severity === "Caution");
-    if (delayAlerts.length > 0) {
-      const roadText = delayAlerts[0].road;
-      heavyDelayEl.textContent = roadText.length > 18 ? roadText.substring(0, 16) + '...' : roadText;
-      heavyDelayEl.className = "metric-val text-amber";
-    } else {
-      heavyDelayEl.textContent = "None (All Clear)";
-      heavyDelayEl.className = "metric-val text-green";
-    }
-  }
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setTxt("metricFleetCount", `${MOCK_DATA.vehicles.length} Trucks`);
+  setTxt("metricOnTimeCount", `${onTime} ${onTime === 1 ? "Truck" : "Trucks"}`);
+  setTxt("metricDivertedCount", `${diverted} ${diverted === 1 ? "Truck" : "Trucks"}`);
+  setTxt("metricDelayedCount", `${delayed} ${delayed === 1 ? "Truck" : "Trucks"}`);
+  setTxt("metricAlertCount", `${MOCK_DATA.alerts.length} Alerts`);
 }
 
 function renderFleetList() {
   const fleetListEl = document.getElementById("fleetList");
   if (!fleetListEl) return;
   fleetListEl.innerHTML = "";
-
-  MOCK_DATA.vehicles.forEach(v => {
+  MOCK_DATA.vehicles.forEach((v) => {
     const card = document.createElement("div");
     card.className = "fleet-card";
     card.innerHTML = `
@@ -911,16 +1561,12 @@ function renderFleetList() {
           <span class="truck-sub">${v.cargo} | ${v.speed}</span>
         </div>
       </div>
-      <span class="badge ${v.status === 'On Time' ? 'badge-green' : v.status === 'Diverted' ? 'badge-teal' : 'badge-red'}">${v.status}</span>
+      <span class="badge ${v.status === "On Time" ? "badge-green" : v.status === "Diverted" ? "badge-teal" : "badge-red"}">${v.status}</span>
     `;
-
     card.addEventListener("click", () => {
-      state.map.flyTo([v.lat, v.lng], 11, { duration: 1.2 });
-      if (state.layers.vehicleMarkers[v.id]) {
-        state.layers.vehicleMarkers[v.id].openPopup();
-      }
+      state.map?.flyTo([v.lat, v.lng], 11, { duration: 1.0 });
+      state.layers.vehicleMarkers[v.id]?.openPopup();
     });
-
     fleetListEl.appendChild(card);
   });
 }
@@ -929,20 +1575,13 @@ function renderAlertsFeed() {
   const feedEl = document.getElementById("alertsFeed");
   if (!feedEl) return;
   feedEl.innerHTML = "";
-
-  MOCK_DATA.alerts.forEach(alert => {
+  MOCK_DATA.alerts.forEach((alert) => {
     let sevClass = "severity-blocked";
     let badgeClass = "badge-red";
-    let displaySeverity = alert.severity;
-
     if (alert.severity === "High Delay") {
       sevClass = "severity-high-delay";
       badgeClass = "badge-amber";
-    } else if (alert.severity === "Minor Risk" || alert.severity === "Caution") {
-      sevClass = "severity-minor-risk";
-      badgeClass = "badge-green";
-      displaySeverity = "Minor Risk";
-    } else if (alert.severity === "Clear") {
+    } else if (alert.severity === "Clear" || alert.severity === "Minor Risk") {
       sevClass = "severity-clear";
       badgeClass = "badge-green";
     }
@@ -953,315 +1592,330 @@ function renderAlertsFeed() {
       <div class="alert-header-row">
         <span class="alert-road">${alert.road}</span>
         <div class="alert-badge-group">
-          <span class="badge ${badgeClass}">${displaySeverity.toUpperCase()}</span>
-          <button class="btn-clear-alert" title="Clear this incident">
-            <i class="fa-solid fa-circle-check"></i> Clear
-          </button>
+          <span class="badge ${badgeClass}">${alert.severity.toUpperCase()}</span>
+          <button class="btn-clear-alert" title="Clear this incident"><i class="fa-solid fa-circle-check"></i> Clear</button>
         </div>
       </div>
       <div class="alert-desc">${alert.desc}</div>
       <div class="alert-time"><i class="fa-regular fa-clock"></i> ${alert.timestamp}</div>
     `;
-
-    const clearBtn = item.querySelector(".btn-clear-alert");
-    if (clearBtn) {
-      clearBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        removeIncident(alert.id);
-      });
-    }
-
+    item.querySelector(".btn-clear-alert")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      removeIncident(alert.id);
+    });
     feedEl.appendChild(item);
   });
-
-  if (document.getElementById("metricAlertCount")) {
-    document.getElementById("metricAlertCount").textContent = `${MOCK_DATA.alerts.length} Alerts`;
-  }
+  updateDashboardMetrics();
 }
 
 function removeIncident(alertId) {
-  let removedRoad = "Incident";
-  const index = MOCK_DATA.alerts.findIndex(a => a.id === alertId);
-
-  if (index !== -1) {
-    removedRoad = MOCK_DATA.alerts[index].road;
-    MOCK_DATA.alerts.splice(index, 1);
+  const idx = MOCK_DATA.alerts.findIndex((a) => a.id === alertId);
+  if (idx !== -1) MOCK_DATA.alerts.splice(idx, 1);
+  const mIdx = state.layers.hazardMarkers.findIndex((m) => m.alertId === alertId);
+  if (mIdx !== -1) {
+    state.map?.removeLayer(state.layers.hazardMarkers[mIdx]);
+    state.layers.hazardMarkers.splice(mIdx, 1);
   }
-
-  // Remove corresponding hazard map marker from state.map and state.layers.hazardMarkers
-  if (state.layers.hazardMarkers && state.layers.hazardMarkers.length > 0) {
-    const markerIndex = state.layers.hazardMarkers.findIndex(m => {
-      if (m.alertId === alertId) return true;
-      const popup = m.getPopup();
-      if (popup && popup.getContent()) {
-        const content = popup.getContent();
-        return content.includes(`removeIncident('${alertId}')`) || (removedRoad !== "Incident" && content.includes(removedRoad));
-      }
-      return false;
-    });
-
-    if (markerIndex !== -1) {
-      state.map.removeLayer(state.layers.hazardMarkers[markerIndex]);
-      state.layers.hazardMarkers.splice(markerIndex, 1);
-    }
-  }
-
-  // Re-render Alerts Feed on the side text panel
   renderAlertsFeed();
-
-  // Update metrics & Blocked Highways side text display
-  updateDashboardMetrics();
-
-  showToast(`Incident cleared: ${removedRoad}`, "success");
+  showToast("Incident alert cleared", "success");
 }
 
-function removeIncidentByRoad(roadName) {
-  const alertIndex = MOCK_DATA.alerts.findIndex(a => a.road === roadName || a.road.includes(roadName) || roadName.includes(a.road));
-  if (alertIndex !== -1) {
-    removeIncident(MOCK_DATA.alerts[alertIndex].id);
-  } else {
-    const markerIndex = state.layers.hazardMarkers.findIndex(m => {
-      const popup = m.getPopup();
-      return popup && popup.getContent() && popup.getContent().includes(roadName);
+function populateLoginDriverSelect() {
+  const sel1 = document.getElementById("loginDriverSelect");
+  const sel2 = document.getElementById("landingDriverSelect");
+  [sel1, sel2].forEach((sel) => {
+    if (!sel) return;
+    sel.innerHTML = "";
+    MOCK_DATA.vehicles.forEach((v) => {
+      const opt = document.createElement("option");
+      opt.value = v.id;
+      opt.textContent = `${v.id} - ${v.driver} (${v.licensePlate || "Vehicle"})`;
+      sel.appendChild(opt);
     });
-    if (markerIndex !== -1) {
-      state.map.removeLayer(state.layers.hazardMarkers[markerIndex]);
-      state.layers.hazardMarkers.splice(markerIndex, 1);
+  });
+}
+
+function renderDriverPortal(driverId) {
+  const v = MOCK_DATA.vehicles.find((item) => item.id === driverId);
+  if (!v) return;
+  document.getElementById("driverPortalName").textContent = v.driver;
+  document.getElementById("driverPortalAge").textContent = `${v.age || 34} yrs`;
+  document.getElementById("driverPortalVehicleId").textContent = v.id;
+  document.getElementById("driverPortalPlate").textContent = v.licensePlate || "AS-01-GC-4920";
+  document.getElementById("driverPortalCargo").textContent = v.cargo;
+  document.getElementById("driverPortalRoute").textContent =
+    v.assignedNh || (v.routeType === "alternate" ? "NH-27 Alternate Bypass" : "NH-6 Primary Corridor");
+
+  const statusBadge = document.getElementById("driverPortalStatus");
+  if (statusBadge) {
+    statusBadge.textContent = v.status.toUpperCase();
+    statusBadge.className = `badge ${v.status === "On Time" ? "badge-green" : v.status === "Diverted" ? "badge-teal" : "badge-red"}`;
+  }
+
+  const riskVal = document.getElementById("driverPortalRiskVal");
+  if (riskVal) {
+    if (v.routeType === "alternate") {
+      riskVal.textContent = "LOW RISK";
+      riskVal.className = "badge badge-green";
+    } else {
+      riskVal.textContent = "CRITICAL LANDSLIDE RISK";
+      riskVal.className = "badge badge-red";
     }
-    renderAlertsFeed();
-    updateDashboardMetrics();
-    showToast(`Hazard cleared: ${roadName}`, "success");
+  }
+
+  const feedEl = document.getElementById("driverAlertsFeed");
+  if (feedEl) {
+    feedEl.innerHTML = "";
+    MOCK_DATA.alerts.forEach((alert) => {
+      const item = document.createElement("div");
+      item.className = `alert-item ${alert.severity === "Blocked" ? "severity-blocked" : "severity-high-delay"}`;
+      item.innerHTML = `
+        <div class="alert-header-row">
+          <span class="alert-road">${alert.road}</span>
+          <span class="badge ${alert.severity === "Blocked" ? "badge-red" : "badge-amber"}">${alert.severity.toUpperCase()}</span>
+        </div>
+        <div class="alert-desc">${alert.desc}</div>
+      `;
+      feedEl.appendChild(item);
+    });
   }
 }
 
 // ==========================================================================
-// 11. Field Incident Reporter Modal Logic
+// 9. Modals & Incident Form
 // ==========================================================================
 function openReportModal() {
-  document.getElementById("reportModal").classList.add("active");
+  document.getElementById("reportModal")?.classList.add("active");
 }
-
 function closeReportModal() {
-  document.getElementById("reportModal").classList.remove("active");
+  document.getElementById("reportModal")?.classList.remove("active");
+}
+function openDriverRegisterModal() {
+  closeLoginModal();
+  closeLoginLandingPage();
+  document.getElementById("driverRegisterModal")?.classList.add("active");
+}
+function closeDriverRegisterModal() {
+  document.getElementById("driverRegisterModal")?.classList.remove("active");
 }
 
-function findMinDistanceToRoute(lat, lng, route) {
-  let minDistance = Infinity;
-  for (let i = 0; i < route.length; i++) {
-    const d = Math.hypot(lat - route[i][0], lng - route[i][1]);
-    if (d < minDistance) minDistance = d;
-  }
-  return minDistance;
+async function handleDriverRegistration(e) {
+  e.preventDefault();
+  const name = document.getElementById("regDriverName").value.trim();
+  const age = document.getElementById("regDriverAge").value.trim();
+  const driverId = document.getElementById("regDriverId").value.trim().toUpperCase();
+  const plate = document.getElementById("regLicensePlate").value.trim().toUpperCase();
+  const phone = document.getElementById("regDriverPhone").value.trim();
+  if (!name || !age || !driverId || !plate) return;
+
+  const newVehicle = {
+    id: driverId,
+    driver: name,
+    age: parseInt(age, 10),
+    licensePlate: plate,
+    phone: phone || "+91 98765 00000",
+    cargo: "Medicine & Vaccine Supplies",
+    speed: "45 km/h",
+    routeType: "alternate",
+    currentStep: 0,
+    status: "Diverted",
+    lat: 26.1445,
+    lng: 91.7362,
+  };
+
+  try {
+    await fetch(`${API_BASE_URL}/api/vehicles/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        vehicle_id: driverId,
+        driver_name: name,
+        latitude: 26.1445,
+        longitude: 91.7362,
+        destination: "Silchar",
+        cargo: "Medicine & Vaccine Supplies",
+        status: "DIVERTED",
+        speed: 45,
+      }),
+    });
+  } catch (_) {}
+
+  const idx = MOCK_DATA.vehicles.findIndex((v) => v.id === driverId);
+  if (idx !== -1) MOCK_DATA.vehicles[idx] = newVehicle;
+  else MOCK_DATA.vehicles.push(newVehicle);
+
+  renderVehicleMarkers();
+  renderFleetList();
+  renderCargoSelectOptions();
+  populateLoginDriverSelect();
+  populateDispatchDriverSelect();
+  document.getElementById("driverRegisterForm")?.reset();
+  closeDriverRegisterModal();
+  showToast(`Driver ${name} (${driverId}) registered!`, "success");
 }
 
 function handleIncidentFormSubmit(e) {
   e.preventDefault();
-
   const type = document.getElementById("incType").value;
   const severity = document.getElementById("incSeverity").value;
   const landmark = document.getElementById("incLandmark").value;
   const lat = parseFloat(document.getElementById("incLat").value);
   const lng = parseFloat(document.getElementById("incLng").value);
   const desc = document.getElementById("incDescription").value;
-
   if (isNaN(lat) || isNaN(lng)) {
-    showToast("Please enter valid Latitude & Longitude coordinates", "danger");
+    showToast("Please enter valid coordinates", "danger");
     return;
   }
 
   const alertId = `ALT-${Date.now()}`;
-  const isGreen = severity === "Minor Risk" || severity === "Clear";
-  const isYellow = severity === "High Delay" || severity === "Caution";
-  const pinClass = isGreen ? "pin-green" : isYellow ? "pin-amber" : "pin-hazard";
-  const pinIcon = isGreen ? "fa-circle-exclamation" : isYellow ? "fa-cloud-showers-water" : "fa-triangle-exclamation";
-
-  const hazardPin = createPinIcon(pinClass, pinIcon);
-  const newMarker = L.marker([lat, lng], { icon: hazardPin })
+  const marker = L.marker([lat, lng], {
+    icon: createPinIcon(severity === "Minor Risk" ? "pin-green" : severity === "High Delay" ? "pin-amber" : "pin-hazard", "fa-triangle-exclamation"),
+  })
     .addTo(state.map)
-    .bindPopup(createHazardPopup({
-      id: alertId,
-      title: `${type} Hazard`,
-      severity: severity,
-      cause: desc || 'Reported by field dispatch operator.',
-      statusText: landmark
-    }));
+    .bindPopup(createHazardPopup({ id: alertId, title: `${type} Hazard`, severity, cause: desc || "Field report", statusText: landmark }));
+  marker.alertId = alertId;
+  state.layers.hazardMarkers.push(marker);
 
-  newMarker.alertId = alertId;
-  state.layers.hazardMarkers.push(newMarker);
-  state.map.flyTo([lat, lng], 11);
-  newMarker.openPopup();
-
-  const newAlert = {
+  MOCK_DATA.alerts.unshift({
     id: alertId,
     timestamp: "Just Now",
     road: landmark,
-    severity: severity,
-    desc: `${type}: ${desc || 'Reported by field dispatch operator.'}`
-  };
-
-  MOCK_DATA.alerts.unshift(newAlert);
+    severity,
+    desc: `${type}: ${desc || "Reported by field operator."}`,
+  });
   renderAlertsFeed();
-
-  document.getElementById("incidentForm").reset();
-  resetImageUpload();
+  document.getElementById("incidentForm")?.reset();
   closeReportModal();
+  state.map?.flyTo([lat, lng], 11);
+  showToast(`Hazard alert broadcasted for ${landmark}`, "danger");
+}
 
-  showToast(`Incident Alert Broadcasted for ${landmark}`, "danger");
-
-  // Dynamic Route Avoidance & Automated Rerouting Engine
-  if (severity === "Blocked" || severity === "High Delay") {
-    const minDistPrimary = findMinDistanceToRoute(lat, lng, MOCK_DATA.primaryRoute);
-    const minDistAlt = findMinDistanceToRoute(lat, lng, MOCK_DATA.alternateRoute);
-
-    if (state.activeRouteMode === "primary" && minDistPrimary < 0.08) {
-      setTimeout(() => {
-        applyAlternateRoute();
-        const rainfallInput = document.getElementById("mlRainfall");
-        if (rainfallInput) {
-          rainfallInput.value = Math.max(220, parseInt(rainfallInput.value, 10) + 50);
-          const rainfallVal = document.getElementById("mlRainfallVal");
-          if (rainfallVal) rainfallVal.textContent = `${rainfallInput.value} mm`;
-          runMLPrediction();
-        }
-        showToast(`🚨 Blockage reported on Primary NH-6! Fleet automatically diverted to NH-27 Bypass.`, "danger");
-      }, 1000);
-    } else if (state.activeRouteMode === "alternate" && minDistAlt < 0.08) {
-      setTimeout(() => {
-        resetPrimaryRoute();
-        showToast(`🚨 Blockage reported on NH-27 Bypass! Fleet automatically rerouted via Primary NH-6 Corridor.`, "danger");
-      }, 1000);
-    } else if (minDistPrimary < 0.08) {
-      showToast(`Incident logged on Primary NH-6. Fleet is safe on NH-27 Alternate Bypass.`, "success");
-    } else if (minDistAlt < 0.08) {
-      showToast(`Incident logged on NH-27 Bypass. Fleet is operating on Primary NH-6 Corridor.`, "info");
-    }
+function toggleFullMap() {
+  state.isFullMap = !state.isFullMap;
+  const mainContainer = document.getElementById("mainContainer");
+  const btn = document.getElementById("fullMapToggleBtn");
+  if (state.isFullMap) {
+    mainContainer?.classList.add("full-map");
+    if (btn) btn.innerHTML = `<i class="fa-solid fa-compress"></i> <span>Show Dashboard</span>`;
+  } else {
+    mainContainer?.classList.remove("full-map");
+    if (btn) btn.innerHTML = `<i class="fa-solid fa-expand"></i> <span>Full Map</span>`;
   }
-}
-
-function setupFileUpload() {
-  const incImageInput = document.getElementById("incImage");
-  const uploadPlaceholder = document.getElementById("uploadPlaceholder");
-  const uploadPreview = document.getElementById("uploadPreview");
-  const previewImg = document.getElementById("previewImg");
-  const removeImgBtn = document.getElementById("removeImgBtn");
-
-  if (!incImageInput) return;
-
-  incImageInput.addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        previewImg.src = evt.target.result;
-        uploadPlaceholder.classList.add("hidden");
-        uploadPreview.classList.remove("hidden");
-      };
-      reader.readAsDataURL(file);
-    }
-  });
-
-  removeImgBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    resetImageUpload();
-  });
-}
-
-function resetImageUpload() {
-  document.getElementById("incImage").value = "";
-  document.getElementById("previewImg").src = "";
-  document.getElementById("uploadPlaceholder").classList.remove("hidden");
-  document.getElementById("uploadPreview").classList.add("hidden");
+  setTimeout(() => state.map?.invalidateSize(), 200);
 }
 
 // ==========================================================================
-// 12. UI Event Listeners & Unified Workspace Tab Navigation
+// 10. Event Listeners
 // ==========================================================================
-function addSafeEventListener(elementId, eventName, handler) {
-  const el = typeof elementId === "string" ? document.getElementById(elementId) : elementId;
-  if (el) {
-    el.addEventListener(eventName, handler);
-  }
+function addSafeEventListener(id, eventName, handler) {
+  const el = typeof id === "string" ? document.getElementById(id) : id;
+  if (el) el.addEventListener(eventName, handler);
 }
 
-// ==========================================================================
-// 12. UI Event Listeners & Unified Workspace Tab Navigation
-// ==========================================================================
 function initUIEventListeners() {
-  // Tab Navigation Handler
+  // Auth Page Events
+  addSafeEventListener("authTabSignin", "click", () => switchAuthTab("signin"));
+  addSafeEventListener("authTabSignup", "click", () => switchAuthTab("signup"));
+  addSafeEventListener("authSigninForm", "submit", handleSignInSubmit);
+  addSafeEventListener("authSignupForm", "submit", handleSignUpSubmit);
+  addSafeEventListener("toggleSigninPwdBtn", "click", () => {
+    const inp = document.getElementById("authSigninPassword");
+    if (inp) inp.type = inp.type === "password" ? "text" : "password";
+  });
+  addSafeEventListener("authSignupRole", "change", (e) => {
+    const grp = document.getElementById("authSignupVehicleGroup");
+    if (grp) grp.classList.toggle("hidden", e.target.value !== "driver");
+  });
+  addSafeEventListener("landingLoginCompanyBtn", "click", () => quickDemoSignIn("dispatcher"));
+  addSafeEventListener("landingLoginDriverBtn", "click", () => quickDemoSignIn("driver"));
+  addSafeEventListener("openLoginLandingBtn", "click", logoutUser);
+
+  // Workspace Tabs
   const tabBtns = document.querySelectorAll(".tab-btn");
-  tabBtns.forEach(btn => {
+  tabBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      tabBtns.forEach(b => b.classList.remove("active"));
-      document.querySelectorAll(".tab-content").forEach(tc => tc.classList.remove("active"));
-
+      tabBtns.forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach((tc) => tc.classList.remove("active"));
       btn.classList.add("active");
-      const targetTab = btn.getAttribute("data-tab");
-      const targetEl = document.getElementById(targetTab);
-      if (targetEl) {
-        targetEl.classList.add("active");
-      }
-
-      renderFleetList();
-      renderCargoSelectOptions();
-      renderAlertsFeed();
-      updateDashboardMetrics();
-
-      if (state.map) {
-        setTimeout(() => state.map.invalidateSize(), 150);
-      }
+      document.getElementById(btn.getAttribute("data-tab"))?.classList.add("active");
+      setTimeout(() => state.map?.invalidateSize(), 150);
     });
   });
 
-  // Full Map Toggles
-  addSafeEventListener("fullMapToggleBtn", "click", toggleFullMap);
-  addSafeEventListener("mapFullToggleQuickBtn", "click", toggleFullMap);
-
-  // Brand Logo click restores dashboard view
-  addSafeEventListener("brandLogo", "click", () => {
-    if (state.isFullMap) toggleFullMap();
+  // Source & Destination Selectors (Tab 1 & Tab 2)
+  addSafeEventListener("inputSource", "change", () => {
+    toggleCustomCityInput("inputSource", "inputSourceCustom");
+    syncRouteSelectors("input", "opt");
+  });
+  addSafeEventListener("inputDestination", "change", () => {
+    toggleCustomCityInput("inputDestination", "inputDestinationCustom");
+    syncRouteSelectors("input", "opt");
+  });
+  addSafeEventListener("optSource", "change", () => {
+    toggleCustomCityInput("optSource", "optSourceCustom");
+    syncRouteSelectors("opt", "input");
+  });
+  addSafeEventListener("optDestination", "change", () => {
+    toggleCustomCityInput("optDestination", "optDestinationCustom");
+    syncRouteSelectors("opt", "input");
   });
 
-  // Simulation Toggle
-  addSafeEventListener("simToggleBtn", "click", toggleSimulation);
+  addSafeEventListener("dispatchSwapBtn", "click", () => {
+    swapLocations("inputSource", "inputDestination", "inputSourceCustom", "inputDestinationCustom");
+    syncRouteSelectors("input", "opt");
+  });
+  addSafeEventListener("optSwapBtn", "click", () => {
+    swapLocations("optSource", "optDestination", "optSourceCustom", "optDestinationCustom");
+    syncRouteSelectors("opt", "input");
+  });
 
-  // ML Slider Realtime Value Display & Calculation
-  const rainfallInput = document.getElementById("mlRainfall");
-  const rainfallVal = document.getElementById("mlRainfallVal");
+  addSafeEventListener("previewDispatchRouteBtn", "click", () => {
+    const src = readLocationValue("inputSource", "inputSourceCustom");
+    const dst = readLocationValue("inputDestination", "inputDestinationCustom");
+    const pref = document.getElementById("inputPreference")?.value || "Safest";
+    predictAndRenderRoute(src, dst, pref, false);
+  });
 
-  if (rainfallInput) {
-    rainfallInput.addEventListener("input", (e) => {
-      if (rainfallVal) rainfallVal.textContent = `${e.target.value} mm`;
-      runMLPrediction();
-    });
-  }
+  addSafeEventListener("optPredictBtn", "click", () => {
+    const src = readLocationValue("optSource", "optSourceCustom");
+    const dst = readLocationValue("optDestination", "optDestinationCustom");
+    const pref = document.getElementById("optPreference")?.value || "Safest";
+    predictAndRenderRoute(src, dst, pref, false);
+  });
 
-  addSafeEventListener("mlRouteSelect", "change", runMLPrediction);
-  addSafeEventListener("mlTerrain", "change", runMLPrediction);
-  addSafeEventListener("calcRiskBtn", "click", runMLPrediction);
-
-  // Route Switcher Buttons
-  addSafeEventListener("applyAltRouteBtn", "click", applyAlternateRoute);
-  addSafeEventListener("resetRouteBtn", "click", resetPrimaryRoute);
-
-  // Individual Cargo Route Assignment Buttons
+  // Dispatch Form & Driver Select
+  addSafeEventListener("inputDriverSelect", "change", syncDispatchFormWithSelectedDriver);
+  addSafeEventListener("userDispatchForm", "submit", handleUserDispatchSubmit);
   addSafeEventListener("assignCargoAltBtn", "click", () => assignSelectedCargoRoute("alternate"));
   addSafeEventListener("assignCargoPrimaryBtn", "click", () => assignSelectedCargoRoute("primary"));
-  // User Input Dispatch Form
-  addSafeEventListener("userDispatchForm", "submit", handleUserDispatchSubmit);
 
-  // Recenter Map Button
-  addSafeEventListener("recenterMapBtn", "click", () => {
-    if (state.map) state.map.flyTo([25.60, 92.20], 8, { duration: 1.0 });
+  // 6-Factor ML Predictor Events
+  ["mlRainfall", "mlTemperature", "mlElevation", "mlSlope", "mlLandslideProb"].forEach((id) => {
+    addSafeEventListener(id, "input", syncMLInputLabels);
+    addSafeEventListener(id, "change", runMLPrediction);
+  });
+  addSafeEventListener("mlTrafficDensity", "change", runMLPrediction);
+  addSafeEventListener("mlRoadCondition", "change", () => {
+    syncLandslideFromCondition();
+    runMLPrediction();
+  });
+  addSafeEventListener("calcRiskBtn", "click", runMLPrediction);
+  addSafeEventListener("fetchLiveWeatherBtn", "click", fetchLiveWeatherIntoML);
+  document.querySelectorAll(".preset-chip").forEach((chip) => {
+    chip.addEventListener("click", () => applyMLPreset(chip.getAttribute("data-preset")));
   });
 
-  // Incident Modal Handlers
-  addSafeEventListener("openReportModalBtn", "click", openReportModal);
+  // Map, Simulation & Modals
+  addSafeEventListener("fullMapToggleBtn", "click", toggleFullMap);
+  addSafeEventListener("mapFullToggleQuickBtn", "click", toggleFullMap);
+  addSafeEventListener("simToggleBtn", "click", toggleSimulation);
+  addSafeEventListener("recenterMapBtn", "click", () => {
+    state.map?.flyTo([25.6, 92.2], 7, { duration: 1.0 });
+  });
   addSafeEventListener("openReportModalBtn2", "click", openReportModal);
   addSafeEventListener("closeReportModalBtn", "click", closeReportModal);
   addSafeEventListener("cancelReportBtn", "click", closeReportModal);
   addSafeEventListener("incidentForm", "submit", handleIncidentFormSubmit);
-
-  // Pick Coordinates from Map
   addSafeEventListener("pickLocationBtn", "click", () => {
     closeReportModal();
     state.pickLocationMode = true;
@@ -1270,34 +1924,27 @@ function initUIEventListeners() {
     showToast("Click anywhere on the map to pick coordinates...", "info");
   });
 
-  // File Upload Setup
-  setupFileUpload();
+  addSafeEventListener("companyRegisterDriverBtn", "click", openDriverRegisterModal);
+  addSafeEventListener("closeDriverRegisterModalBtn", "click", closeDriverRegisterModal);
+  addSafeEventListener("cancelDriverRegisterBtn", "click", closeDriverRegisterModal);
+  addSafeEventListener("driverRegisterForm", "submit", handleDriverRegistration);
+  addSafeEventListener("driverReportHazardBtn", "click", openReportModal);
+  addSafeEventListener("driverCenterTruckBtn", "click", () => {
+    if (state.currentUser.driverId) enterDriverPortal(state.currentUser.driverId);
+  });
 }
 
-// Toast Notification System
 function showToast(message, type = "info") {
   const container = document.getElementById("toastContainer");
+  if (!container) return;
   const toast = document.createElement("div");
-  
-  let toastClass = "toast-info";
-  let icon = "fa-circle-info";
-
-  if (type === "danger") {
-    toastClass = "toast-danger";
-    icon = "fa-triangle-exclamation";
-  } else if (type === "success") {
-    toastClass = "toast-success";
-    icon = "fa-circle-check";
-  }
-
+  const toastClass = type === "danger" ? "toast-danger" : type === "success" ? "toast-success" : "toast-info";
+  const icon = type === "danger" ? "fa-triangle-exclamation" : type === "success" ? "fa-circle-check" : "fa-circle-info";
   toast.className = `toast ${toastClass}`;
   toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${message}</span>`;
-
   container.appendChild(toast);
-
   setTimeout(() => {
     toast.style.opacity = "0";
-    toast.style.transform = "translateX(-100%)";
     toast.style.transition = "all 0.3s ease";
     setTimeout(() => toast.remove(), 300);
   }, 3500);
